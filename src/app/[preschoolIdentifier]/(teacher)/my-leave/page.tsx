@@ -6,9 +6,7 @@ import PageHeader from "@/components/admin/layout/PageHeader";
 import { type LeaveBalance, type ApplicationWithTypeName, type LeaveType } from "@/lib/types/hrTypes";
 
 /**
- * A TypeScript type guard function.
- * It checks if an application object has a non-null `leave_type` property.
- * If it returns true, TypeScript knows the object matches the `ApplicationWithTypeName` type.
+ 
  * @param app - The application object to check.
  * @returns boolean indicating if the app is valid.
  */
