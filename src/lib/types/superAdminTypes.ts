@@ -1,13 +1,68 @@
 // src/lib/types/superAdminTypes.ts
 
+import { z } from "zod";
+import type { Tables } from "./database.types";
+export type Preschool = Tables<'preschool'>;
+export type SubscriptionPlan = Tables<'subscription_plans'>;
+
+export interface PreschoolWithSubscription extends Preschool {
+  subscription: {
+    plan_name: string;
+    status: string;
+    current_period_end: string | null;
+  } | null;
+}
+
+export interface SubscriptionPlanOption {
+  plan_id: string;
+  name: string;
+}
+
+export const PlanFormSchema = z.object({
+  plan_id: z.string().uuid().optional(),
+  name: z.string().min(3, "Plan name is required."),
+  description: z.string().optional().nullable(),
+  price_monthly: z.coerce.number().nonnegative("Price must be a positive number."),
+  price_yearly: z.coerce.number().nonnegative("Price must be a positive number."),
+  max_students: z.coerce.number().int().positive("Max students must be a positive integer."),
+  max_staff: z.coerce.number().int().positive("Max staff must be a positive integer."),
+  features_json: z.string().refine((val) => {
+    try {
+      JSON.parse(val);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }, { message: "Features must be valid JSON." }),
+  is_active: z.preprocess((val) => val === 'on' || val === true, z.boolean()),
+  display_order: z.coerce.number().int().optional().nullable(),
+});
+
+// The TypeScript type for the form data, inferred from the Zod schema.
+export type PlanFormData = z.infer<typeof PlanFormSchema>;
+
+// The state object returned by server actions that create or update plans.
+export interface PlanFormState {
+  success: boolean;
+  message: string | null;
+  fieldErrors?: z.ZodError<PlanFormData>['formErrors']['fieldErrors'] | null;
+}
+
 export interface SuperAdminDashboardData {
   totalPreschools: number;
   activeSubscriptions: number;
   newSignupsThisMonth: number;
-  monthlyRecurringRevenue: number;
   expiringTrials: number;
+  monthlyRecurringRevenue: number;
   recentActivities: RecentActivity[];
+  recentSignups: {
+    preschool_id: string;
+    name: string;
+    created_at: string;
+    status: string;
+  }[]; // 👈 add recent signups list
 }
+
 
 export interface RecentActivity {
   id: string;
@@ -28,9 +83,6 @@ export interface PreschoolListItem {
   joined_date: string;
   domain_info?: string;
 }
-
-
-
 
 export interface PreschoolDetails {
   preschool_id: string;

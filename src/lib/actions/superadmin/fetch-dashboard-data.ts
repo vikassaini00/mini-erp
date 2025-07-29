@@ -1,3 +1,4 @@
+// src/lib/actions/superadmin/fetch-dashboard.ts
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -37,15 +38,17 @@ export async function fetchSuperAdminDashboardData(): Promise<SuperAdminDashboar
     trialsRes,
     activityRes,
   ] = await Promise.all([
-    supabase.from("preschools").select("id", { count: "exact", head: true }),
+    supabase.from("preschools").select("preschool_id", { count: "exact", head: true }),
     supabase
       .from("preschool_subscriptions")
       .select("subscription_id", { count: "exact", head: true })
       .eq("status", "active"),
     supabase
       .from("preschools")
-      .select("id", { count: "exact", head: true })
-      .gte("created_at", firstDayOfMonth.toISOString()),
+      .select("preschool_id, name, created_at, status")
+      .gte("created_at", firstDayOfMonth.toISOString())
+      .order("created_at", { ascending: false })
+      .limit(5),
     supabase
       .from("preschool_subscriptions")
       .select("plan:plan_id(price_monthly, price_yearly), billing_cycle")
@@ -62,8 +65,8 @@ export async function fetchSuperAdminDashboardData(): Promise<SuperAdminDashboar
       .limit(5),
   ]);
 
-  const monthlyRecurringRevenue = (mrrRes.data as SubscriptionWithPlan[] | null)?.reduce(
-    (sum, sub) => {
+  const monthlyRecurringRevenue =
+    (mrrRes.data as SubscriptionWithPlan[] | null)?.reduce((sum, sub) => {
       if (sub.billing_cycle === "yearly" && sub.plan?.price_yearly) {
         return sum + sub.plan.price_yearly / 12;
       }
@@ -71,23 +74,25 @@ export async function fetchSuperAdminDashboardData(): Promise<SuperAdminDashboar
         return sum + sub.plan.price_monthly;
       }
       return sum;
-    },
-    0
-  ) ?? 0;
+    }, 0) ?? 0;
 
-  const recentActivities = (activityRes.data as AuditLogItem[] | null)?.map((log) => ({
-    id: log.log_id,
-    user: `${log.user?.first_name || "System"} ${log.user?.last_name || ""}`.trim(),
-    description: log.action,
-    time: formatDistanceToNow(new Date(log.timestamp), { addSuffix: true }),
-  })) ?? [];
+  const recentActivities =
+    (activityRes.data as AuditLogItem[] | null)?.map((log) => ({
+      id: log.log_id,
+      user: `${log.user?.first_name || "System"} ${log.user?.last_name || ""}`.trim(),
+      description: log.action,
+      time: formatDistanceToNow(new Date(log.timestamp), { addSuffix: true }),
+    })) ?? [];
 
-  return {
+  const dashboardData: SuperAdminDashboardData = {
     totalPreschools: preschoolsRes.count ?? 0,
     activeSubscriptions: subscriptionsRes.count ?? 0,
-    newSignupsThisMonth: newSignupsRes.count ?? 0,
-    monthlyRecurringRevenue,
+    newSignupsThisMonth: newSignupsRes.data?.length ?? 0,
     expiringTrials: trialsRes.count ?? 0,
+    monthlyRecurringRevenue: Math.round(monthlyRecurringRevenue),
     recentActivities,
+    recentSignups: newSignupsRes.data ?? [], // 👈 added here
   };
+
+  return dashboardData;
 }

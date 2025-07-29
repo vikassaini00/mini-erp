@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import type { FeeStructureFormData } from "@/components/admin/fees/FeeStructureForm";
+import type { FeeStructureFormData } from "@/lib/types/feeTypes";
 
 export async function createFeeStructureAction(formData: FeeStructureFormData) {
   const supabase = await createClient();

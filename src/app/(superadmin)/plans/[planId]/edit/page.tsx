@@ -1,63 +1,46 @@
-export const dynamic = "force-dynamic"; // ✅ Prevents build-time fetch issues
 
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
 import PlanForm from "@/components/superadmin/PlanForm";
-import type { PlanFormData } from "@/components/superadmin/PlanForm";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
-// Fetch plan data
-async function fetchPlanData(planId: string): Promise<PlanFormData | null> {
-  const { data, error } = await supabaseAdmin
-    .from("subscription_plans")
-    .select("*")
-    .eq("plan_id", planId)
-    .single();
+// ✅ Import the new, dedicated server action
+import { getSubscriptionPlanById } from "@/lib/actions/superadmin/";
 
-  if (error || !data) {
-    console.error("❌ Error fetching plan:", error?.message);
-    return null;
-  }
-
-  return {
-    plan_id: data.plan_id,
-    name: data.name,
-    description: data.description || "",
-    price_monthly: data.price_monthly?.toString() || "0.00",
-    price_yearly: data.price_yearly?.toString() || "0.00",
-    max_students: data.max_students?.toString() || "",
-    max_staff: data.max_staff?.toString() || "",
-    features_json: data.features_json
-      ? JSON.stringify(data.features_json, null, 2)
-      : "{\n  \n}",
-    is_active: data.is_active,
-    display_order: data.display_order?.toString() || "0",
-  };
-}
-
-// Metadata for SEO
-export async function generateMetadata({ params }: { params: { planId: string } }): Promise<Metadata> {
-  const plan = await fetchPlanData(params.planId);
+// --- Metadata (Corrected with async params) ---
+export async function generateMetadata({
+  params,
+}: {
+  // ✅ Correctly type params as a Promise
+  params: Promise<{ planId: string }>;
+}): Promise<Metadata> {
+  const { planId } = await params;
+  const plan = await getSubscriptionPlanById(planId);
   return { title: plan ? `Edit Plan: ${plan.name}` : "Edit Plan" };
 }
 
-// Page Component
-export default async function Page({ params }: { params: { planId: string } }) {
-  const planData = await fetchPlanData(params.planId);
+// --- Page Component (Corrected) ---
+export default async function EditPlanPage({
+  params,
+}: {
+  // ✅ Correctly type params as a Promise
+  params: Promise<{ planId: string }>;
+}) {
+  // ✅ Correctly await the params to resolve them
+  const { planId } = await params;
+  const planData = await getSubscriptionPlanById(planId);
 
   if (!planData) {
-    notFound();
+    return notFound();
   }
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
         <Button variant="outline" size="icon" asChild>
-          <Link href="/(superadmin)/plans">
+          <Link href="/superadmin/plans"> {/* Corrected the Link path */}
             <ChevronLeft className="h-4 w-4" />
           </Link>
         </Button>

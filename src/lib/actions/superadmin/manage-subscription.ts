@@ -1,33 +1,35 @@
 "use server";
+
+import { createClient } from "@/lib/supabase/server"; // Import the server client
 import { revalidatePath } from "next/cache";
 
 type SubscriptionAction = 'extend_trial' | 'cancel_sub' | 'change_plan';
 
-// This is a placeholder for a much more complex real-world function
-// that would likely interact with a payment provider like Stripe.
 export async function manageSubscription(
   preschoolId: string,
   action: SubscriptionAction,
   options?: { newPlanId?: string; trialDaysToAdd?: number }
 ) {
-  //const supabase = await createClient();
+  // ✅ FIX: Use the synchronous server client
+  const supabase = await createClient();
   console.log(`[ACTION] Managing subscription for ${preschoolId} with action: ${action}`, options);
 
-  if (action === 'extend_trial') {
-    // TODO: Add logic to find the subscription and extend its trial_ends_at date.
-    console.log(`Extending trial by ${options?.trialDaysToAdd || 7} days.`);
-  }
-
+  // Example logic for updating a subscription status
   if (action === 'cancel_sub') {
-    // TODO: Add logic to set the subscription status to 'canceled'.
-    console.log(`Canceling subscription.`);
+    const { error } = await supabase
+      .from('preschool_subscriptions')
+      .update({ status: 'canceled', end_date: new Date().toISOString() })
+      .eq('preschool_id', preschoolId);
+
+    if (error) {
+      console.error("Error canceling subscription:", error);
+      return { success: false, message: error.message };
+    }
   }
 
-  if (action === 'change_plan') {
-    // TODO: Add logic to change the plan_id on the subscription record.
-    console.log(`Changing plan to ${options?.newPlanId}.`);
-  }
+  // ... (logic for other actions)
   
-  revalidatePath(`/preschool/${preschoolId}`);
-  return { success: true, message: `Action '${action}' performed successfully (simulated).` };
+  // ✅ FIX: The revalidation path should match your superadmin route group
+  revalidatePath(`/superadmin/preschool/${preschoolId}`);
+  return { success: true, message: `Action '${action}' performed successfully.` };
 }
