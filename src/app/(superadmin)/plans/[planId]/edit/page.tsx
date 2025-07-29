@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic"; // ✅ Prevents build-time fetch issues
+
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,10 +10,8 @@ import PlanForm from "@/components/superadmin/PlanForm";
 import type { PlanFormData } from "@/components/superadmin/PlanForm";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
-// --- Fetch plan data ---
+// Fetch plan data
 async function fetchPlanData(planId: string): Promise<PlanFormData | null> {
-  console.log("📦 [fetchPlanData] Fetching plan:", planId);
-
   const { data, error } = await supabaseAdmin
     .from("subscription_plans")
     .select("*")
@@ -22,8 +22,6 @@ async function fetchPlanData(planId: string): Promise<PlanFormData | null> {
     console.error("❌ Error fetching plan:", error?.message);
     return null;
   }
-
-  console.log("✅ [fetchPlanData] Success:", data);
 
   return {
     plan_id: data.plan_id,
@@ -41,38 +39,19 @@ async function fetchPlanData(planId: string): Promise<PlanFormData | null> {
   };
 }
 
-// --- Metadata (with async params support) ---
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ planId: string }>;
-}): Promise<Metadata> {
-  const { planId } = await params;
-  const plan = await fetchPlanData(planId);
-
-  return {
-    title: plan ? `Edit Plan: ${plan.name}` : "Edit Plan",
-  };
+// Metadata for SEO
+export async function generateMetadata({ params }: { params: { planId: string } }): Promise<Metadata> {
+  const plan = await fetchPlanData(params.planId);
+  return { title: plan ? `Edit Plan: ${plan.name}` : "Edit Plan" };
 }
 
-// --- Page Component (with async params support) ---
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ planId: string }>;
-}) {
-  const { planId } = await params;
-
-  console.log("🧭 [Page] Render called with:", planId);
-
-  const planData = await fetchPlanData(planId);
+// Page Component
+export default async function Page({ params }: { params: { planId: string } }) {
+  const planData = await fetchPlanData(params.planId);
 
   if (!planData) {
-    console.warn("⚠️ [Page] Plan not found, redirecting...");
     notFound();
   }
-
-  console.log("📝 [Page] Rendering form with data:", planData);
 
   return (
     <div className="space-y-6">

@@ -1,28 +1,73 @@
-// src/app/[preschoolId]/(admin)/fees/structures/page.tsx
+export const dynamic = "force-dynamic"; // prevents build-time Supabase errors
+
 import ManageFeeStructuresClientPage from "./client";
 import type { FeeStructureListItem } from "./client";
-// import { fetchFeeStructuresListAction } from "@/lib/actions/feeStructureActions";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = {
   title: "Manage Fee Structures",
 };
 
-async function getFeeStructuresPageData(preschoolId: string): Promise<{ initialStructures: FeeStructureListItem[]; totalCount: number }> {
-  console.log("SERVER: Fetching fee structures for preschool:", preschoolId);
-  // const { structures, totalCount } = await fetchFeeStructuresListAction(preschoolId, { /* filters, pagination */ });
-  // return { initialStructures: structures || [], totalCount: totalCount || 0 };
+// Fetch fee structures from Supabase
+async function getFeeStructuresPageData(
+  preschoolId: string
+): Promise<{ initialStructures: FeeStructureListItem[]; totalCount: number }> {
+  console.log("🔍 [getFeeStructuresPageData] Called with preschoolId:", preschoolId);
 
-  // Dummy Data
-  const dummyStructures: FeeStructureListItem[] = [
-    { fee_structure_id: "fs_1", name: "Nursery Annual Fees 2024-25", description: "Full year fees for Nursery students.", academic_year_name: "2024-2025", class_count: 2, item_count: 4, is_active: true, created_at: new Date().toISOString() },
-    { fee_structure_id: "fs_2", name: "Playgroup Monthly Tuition", academic_year_name: "2024-2025", class_count: 3, item_count: 1, is_active: true, created_at: new Date().toISOString() },
-    { fee_structure_id: "fs_3", name: "Summer Camp Special Fee", description: "One-time fee for summer camp activities.", class_count: 5, item_count: 2, is_active: false, created_at: new Date().toISOString() },
-  ];
-  return { initialStructures: dummyStructures, totalCount: dummyStructures.length };
+  const { data, error, count } = await supabaseAdmin
+    .from("fee_structures")
+    .select(
+      `
+        fee_structure_id,
+        name,
+        description,
+        created_at,
+        is_active,
+        academic_year:academic_year_id(year_name, start_date, end_date, is_current),
+        fee_structure_items ( item_id ),
+        fee_structure_class_map ( map_id )
+      `,
+      { count: "exact" }
+    )
+    .eq("preschool_id", preschoolId)
+    .order("created_at", { ascending: false });
+
+  console.log("📦 Raw Supabase response:", { data, error, count });
+
+  if (error) {
+    console.error("❌ Error fetching fee structures:", error.message);
+    return { initialStructures: [], totalCount: 0 };
+  }
+
+  if (!data || data.length === 0) {
+    console.warn("⚠️ No fee structures found for preschool:", preschoolId);
+    return { initialStructures: [], totalCount: 0 };
+  }
+
+  const structures: FeeStructureListItem[] = data.map((row: any, index: number) => {
+    console.log(`➡️ Mapping row #${index + 1}:`, row);
+
+    return {
+      fee_structure_id: row.fee_structure_id,
+      name: row.name,
+      description: row.description || "",
+      academic_year_name: row.academic_year?.year_name || "N/A",
+      class_count: row.fee_structure_class_map?.length || 0,
+      item_count: row.fee_structure_items?.length || 0,
+      is_active: row.is_active,
+      created_at: row.created_at,
+    };
+  });
+
+  console.log("✅ Final mapped structures:", structures);
+
+  return {
+    initialStructures: structures,
+    totalCount: count || structures.length,
+  };
 }
 
 export default async function ManageFeeStructuresServerPage({
@@ -31,7 +76,11 @@ export default async function ManageFeeStructuresServerPage({
   params: Promise<{ preschoolIdentifier: string }>;
 }) {
   const { preschoolIdentifier } = await params;
+  console.log("🚀 [ServerPage] Rendering for preschool:", preschoolIdentifier);
+
   const data = await getFeeStructuresPageData(preschoolIdentifier);
+
+  console.log("📊 Data passed to client component:", data);
 
   return (
     <div className="space-y-4">

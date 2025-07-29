@@ -30,6 +30,50 @@ export interface ClassFilterItem {
   name: string;
 }
 
+export interface FeeStructureItemData {
+  id?: string; // a temporary client-side ID or the real DB ID
+  fee_type_id: string;
+  amount: number; // Store as number, convert to string only for display
+  due_date_logic?: string | null;
+}
+
+// The complete shape of the data managed by the form's state
+export interface FeeStructureFormData {
+  fee_structure_id?: string;
+  preschool_id: string;
+  name: string;
+  description: string;
+  academic_year_id: string | null;
+  is_active: boolean;
+  items: FeeStructureItemData[];
+  applied_class_ids: string[];
+}
+
+// State object for the `useActionState` hook
+export interface FeeStructureFormState {
+  success: boolean;
+  message: string | null;
+  fieldErrors?: Record<string, string[]> | null;
+  // We can add the ID of a newly created structure if needed for redirection
+  structureId?: string | null;
+}
+
+
+// --- Data-fetching Types ---
+
+export interface FeeTypeOption {
+  fee_type_id: string;
+  name: string;
+}
+export interface ClassOption {
+  class_id: string;
+  name: string;
+}
+export interface AcademicYearOption {
+  academic_year_id: string;
+  year_name: string;
+}
+
 export interface AdminFeeDueListItem {
   due_id: string;
   student_id: string;

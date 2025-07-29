@@ -1,59 +1,66 @@
-// src/app/[preschoolIdentifier]/(admin)/fees/structures/[structureId]/edit/page.tsx
-import FeeStructureForm from "@/components/admin/fees/FeeStructureForm";
-import { fetchFormDataForFeeStructure } from "@/lib/actions/fees/shared/fetch-form-data";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
-import { fetchFeeStructureForEditAction } from "@/lib/actions/fees/fee-structures/fetch-for-edit"; 
-// Dummy metadata
+
+// ✅ Import the correct, centralized server actions
+import { fetchFeeStructureForEdit } from "@/lib/actions/fees/fee-structures/fetch-for-edit"; // Corrected path
+import { fetchFormDataForFeeStructure } from "@/lib/actions/fees/shared/fetch-form-data";
+
+import FeeStructureForm from "@/components/admin/fees/FeeStructureForm";
+import PageHeader from "@/components/admin/layout/PageHeader";
+
+// --- Metadata (Corrected with async params) ---
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ preschoolIdentifier: string; structureId: string }>;
+  // ✅ Correctly type params as a Promise
+  params: Promise<{ structureId: string }>;
 }): Promise<Metadata> {
+  // ✅ Correctly await the params
   const { structureId } = await params;
-  return { title: `Edit Fee Structure: ${structureId}` };
+  
+  // Optional: Fetch the name for a dynamic title
+  // const structure = await fetchFeeStructureForEdit(structureId);
+  // const title = structure ? `Edit: ${structure.name}` : "Edit Fee Structure";
+  
+  return { title: `Edit Fee Structure` };
 }
 
+// --- Page Component (Corrected) ---
 export default async function EditFeeStructurePage({
   params,
 }: {
-  // Use the Promise<...> type as required by your build environment
+  // ✅ Correctly type params as a Promise
   params: Promise<{ preschoolIdentifier: string; structureId: string }>;
 }) {
+  // ✅ Correctly await the params to resolve them
   const { preschoolIdentifier, structureId } = await params;
 
-  // FIX 2: Call the real action instead of the dummy one.
-  // We can fetch both the form data and its dependencies at the same time.
+  // Fetch the main form data and the dropdown data in parallel for performance
   const [initialData, formDataDeps] = await Promise.all([
-    fetchFeeStructureForEditAction(structureId),
-    fetchFormDataForFeeStructure(preschoolIdentifier)
+    fetchFeeStructureForEdit(structureId),
+    fetchFormDataForFeeStructure(preschoolIdentifier),
   ]);
 
-  // If the fee structure wasn't found, show a 404 page.
+  // If the fee structure could not be found, render a 404 page
   if (!initialData) {
     return notFound();
   }
 
   return (
     <div className="space-y-4">
-      <Link
-        href={`/${preschoolIdentifier}/fees/structures`}
-        className="inline-flex items-center text-sm text-muted-foreground hover:text-primary mb-2"
-      >
-        <ChevronLeft className="mr-1 h-4 w-4" /> Back to Fee Structures List
-      </Link>
-      
-      {/* Pass the real data to the form component */}
-      <FeeStructureForm
-        preschoolId={preschoolIdentifier}
-        initialData={initialData}
-        feeTypes={formDataDeps.feeTypes}
-        classes={formDataDeps.classes}
-        academicYears={formDataDeps.academicYears}
+      <PageHeader 
+        title="Edit Fee Structure"
+        description={`You are modifying the structure: ${initialData.name}`}
       />
+      <div className="pt-4">
+        <FeeStructureForm
+          preschoolId={preschoolIdentifier}
+          initialData={initialData}
+          feeTypes={formDataDeps.feeTypes}
+          classes={formDataDeps.classes}
+          academicYears={formDataDeps.academicYears}
+        />
+      </div>
     </div>
   );
 }
-

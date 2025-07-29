@@ -6,7 +6,7 @@ import PageHeader from "@/components/admin/layout/PageHeader";
 import { type LeaveBalance, type ApplicationWithTypeName, type LeaveType } from "@/lib/types/hrTypes";
 
 /**
- 
+ gi
  * @param app - The application object to check.
  * @returns boolean indicating if the app is valid.
  */

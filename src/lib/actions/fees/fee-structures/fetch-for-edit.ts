@@ -1,69 +1,63 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-// Import the type the form component expects
-import type { FeeStructureFormData } from "@/components/admin/fees/FeeStructureForm";
+// ✅ Import the specific types needed for this action
+import type { FeeStructureFormData} from "@/lib/types/feeTypes";
 
-// FIX 1: Define a type that accurately describes the raw data from Supabase.
-// This includes the nested arrays for 'items' and 'classes'.
-type FeeStructureFromDB = {
-  fee_structure_id: string;
-  preschool_id: string;
-  name: string;
-  description: string | null;
-  academic_year_id: string | null;
-  is_active: boolean;
-  items: {
-    item_id: string;
-    fee_type_id: string;
-    amount: number;
-  }[]; // 'items' is an array of objects
-  classes: {
-    class_id: string;
-  }[]; // 'classes' is an array of objects
-};
-
-// This is the real data fetching function
-export async function fetchFeeStructureForEditAction(
+/**
+ * Fetches a single fee structure and its related items and class mappings,
+ * then transforms it into the shape required by the FeeStructureForm.
+ * This is a read-only operation.
+ *
+ * @param structureId The UUID of the fee structure to fetch.
+ * @returns A promise that resolves to the formatted data for the form, or null if not found.
+ */
+export async function fetchFeeStructureForEdit(
   structureId: string
 ): Promise<Partial<FeeStructureFormData> | null> {
+  // ✅ FIX 1: The createClient() call is synchronous.
   const supabase = await createClient();
 
-  // FIX 2: Use .single<T>() to apply our new type to the query result.
-  const { data: structure, error } = await supabase
+  // Query to fetch the structure and its related data in one go.
+  const { data: rawData, error } = await supabase
     .from("fee_structures")
     .select(`
-      *,
-      items:fee_structure_items ( item_id, fee_type_id, amount ),
-      classes:fee_structure_class_map ( class_id )
+      fee_structure_id,
+      preschool_id,
+      name,
+      description,
+      is_active,
+      academic_year_id,
+      items:fee_structure_items(item_id, fee_type_id, amount),
+      classes:fee_structure_class_map(class_id)
     `)
     .eq("fee_structure_id", structureId)
-    .single<FeeStructureFromDB>(); // <-- Apply the type here
+    .single();
 
-  if (error || !structure) {
-    console.error(`Error fetching fee structure for edit (${structureId}):`, error);
+  if (error || !rawData) {
+    console.error("Error fetching fee structure for edit:", error?.message);
     return null;
   }
 
-  // FIX 3: TypeScript now knows the exact type of 'item' and 'c'.
-  // The "implicit any" error is gone.
+  // ✅ FIX 2: Correctly transform the raw database data into the shape
+  // that your `FeeStructureForm` client component expects.
   const formattedData: Partial<FeeStructureFormData> = {
-    fee_structure_id: structure.fee_structure_id,
-    preschool_id: structure.preschool_id,
-    name: structure.name,
-    description: structure.description ?? undefined,
-    academic_year_id: structure.academic_year_id,
-    is_active: structure.is_active,
+    fee_structure_id: rawData.fee_structure_id,
+    preschool_id: rawData.preschool_id,
+    name: rawData.name,
+    description: rawData.description || "",
+    academic_year_id: rawData.academic_year_id,
+    is_active: rawData.is_active ?? true,
     
-    // TypeScript knows 'item' has 'item_id', 'fee_type_id', and 'amount'
-    items: (structure.items || []).map((item) => ({
-      id: item.item_id,
+    // Map the nested 'items' array. The `id` is the database's `item_id`.
+    items: (rawData.items || []).map((item) => ({
+      id: item.item_id, // Map database `item_id` to form's `id`
       fee_type_id: item.fee_type_id,
-      amount: String(item.amount), 
+      amount: item.amount,
     })),
 
-    // TypeScript knows 'c' has a 'class_id' property
-    applied_class_ids: (structure.classes || []).map((c) => c.class_id),
+    // Map the nested 'classes' array to a simple array of strings (class IDs).
+    applied_class_ids: (rawData.classes || []).map((c) => c.class_id),
   };
 
   return formattedData;
