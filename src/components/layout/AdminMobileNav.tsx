@@ -1,15 +1,26 @@
-// src/components/layout/AdminMobileNav.tsx
+"use client";
 
-import ActiveLink from "@/components/admin/layout/ActiveLink"; // Assuming this is client-side for path checking
+import ActiveLink from "@/components/admin/layout/ActiveLink";
 import {
   Home,
+  Users,
+  CheckSquare,
+  DollarSign,
+  Bus,
+  BellDot,
+  CalendarDays,
+  GraduationCap
 } from "lucide-react";
 
-// You can reuse the getAdminNavItems function if you extract it to a shared file,
-// or redefine it here for simplicity.
 const getAdminNavItems = (preschoolIdentifier: string) => [
   { href: `/${preschoolIdentifier}/admin-dashboard`, label: "Dashboard", icon: Home },
-  // ... Paste all your other admin nav items here
+  { href: `/${preschoolIdentifier}/students`, label: "All Students", icon: Users },
+  { href: `/${preschoolIdentifier}/admissions/applications`, label: "Applications", icon: GraduationCap },
+  { href: `/${preschoolIdentifier}/attendance`, label: "Student Attendance", icon: CheckSquare },
+  { href: `/${preschoolIdentifier}/fees/dues`, label: "Manage Dues", icon: DollarSign },
+  { href: `/${preschoolIdentifier}/admin-communication`, label: "Announcements", icon: BellDot },
+  { href: `/${preschoolIdentifier}/transport/dashboard`, label: "Transport", icon: Bus },
+  { href: `/${preschoolIdentifier}/manage-events`, label: "Events Calendar", icon: CalendarDays },
 ];
 
 interface AdminMobileNavProps {
@@ -25,7 +36,9 @@ export function AdminMobileNav({ preschoolIdentifier }: AdminMobileNavProps) {
         <ActiveLink
           key={item.label}
           href={item.href}
-          className="flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          // ✅✅✅ THE FIX IS HERE ✅✅✅
+          // We replaced `text-muted-foreground` with `text-white` for high contrast.
+          className="flex items-center gap-4 rounded-xl px-3 py-2 text-white transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <item.icon className="h-5 w-5" />
           {item.label}

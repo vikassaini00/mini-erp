@@ -4,8 +4,8 @@ import Link from "next/link";
 import { Rocket } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Authentication | Early Explorer",
-  description: "Login or sign up for Early Explorer.",
+  title: "Authentication | Edu Rachana",
+  description: "Login or sign up for EduRachana ERP.",
 };
 
 export default function AuthLayout({
@@ -21,7 +21,7 @@ export default function AuthLayout({
         <div className="mb-8 text-center">
           <Link href="/" className="inline-flex items-center gap-2">
             <Rocket className="h-8 w-8 text-primary" />
-            <span className="text-2xl font-bold">Early Explorer</span>
+            <span className="text-2xl font-bold">Edurachana</span>
           </Link>
         </div>
         
@@ -29,7 +29,7 @@ export default function AuthLayout({
         {children}
 
         <p className="mt-8 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Early Explorer. All rights reserved. <br />
+          © {new Date().getFullYear()} EduRachana. All rights reserved. <br />
           <Link href="/privacy-policy" className="underline hover:text-primary">Privacy Policy</Link> | <Link href="/terms-of-service" className="underline hover:text-primary">Terms of Service</Link>
         </p>
       </div>

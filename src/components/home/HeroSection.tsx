@@ -23,7 +23,7 @@ export default function HeroSection() {
                 <span className="text-[hsl(var(--accent))] font-cocomat-bold">Rachana.</span>
               </h1>
               <p className="max-w-[650px] text-muted-foreground text-lg md:text-xl">
-                A tailor-made ERP solution crafted to transform campus management for educational institutions. Designed to adapt to your unique workflows.
+                Tailor-made for education, our comprehensive solutions enhance campus management through intelligent automation, modular customization, and seamless administrative integration.
               </p>
             </div>
             <div className="flex flex-col gap-3 min-[400px]:flex-row">

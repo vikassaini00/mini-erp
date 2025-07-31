@@ -127,3 +127,15 @@ export interface TransportRequestWithDetails extends TransportRequest {
     stop_name: string;
   } | null;
 }
+
+export interface RawStudentAssignmentFromDB {
+  assignment_id: string;
+  route: Pick<TransportRoute, 'route_id' | 'route_name'>[]; // It's an array
+  stop: Pick<TransportStop, 'stop_id' | 'stop_name' | 'monthly_fee'>[]; // It's an array
+}
+
+export interface FormattedStudentAssignment {
+  assignment_id: string;
+  route: Pick<TransportRoute, 'route_id' | 'route_name'> | null; // It's a single object or null
+  stop: Pick<TransportStop, 'stop_id' | 'stop_name' | 'monthly_fee'> | null; // It's a single object or null
+}

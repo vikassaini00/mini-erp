@@ -7,36 +7,32 @@ import { cn } from "@/lib/utils";
 interface ParentNavLinkProps {
   href: string;
   label: string;
-  className?: string;
   iconSlot: React.ReactNode;
-  isMobile?: boolean;
+  onClick?: () => void;
+  className?: string;
   activeClassName?: string;
-  inactiveClassName?: string;
 }
 
 export function ParentNavLink({
   href,
   label,
   iconSlot,
-  isMobile = false,
+  onClick,
   className = "",
-  activeClassName = "bg-muted text-primary font-semibold",
-  inactiveClassName = "text-muted-foreground hover:text-primary",
+  activeClassName = "bg-blue-800 font-semibold text-white",
 }: ParentNavLinkProps) {
   const pathname = usePathname();
-  const isActive = pathname === href;
-
-  const baseClasses = "flex items-center gap-3 rounded-lg px-3 py-2 transition-all";
-  const mobileClasses = "mx-[-0.65rem] gap-4";
+  // More robust active check for nested routes
+  const isActive = pathname === href || (href !== '/' && pathname.startsWith(href + '/'));
 
   return (
     <Link
       href={href}
+      onClick={onClick}
       className={cn(
-        baseClasses,
-        isMobile && mobileClasses,
-        isActive ? activeClassName : inactiveClassName,
-        className
+        "flex items-center gap-3 rounded-lg px-3 py-2 transition-all text-sm",
+        className,
+        { [activeClassName]: isActive }
       )}
     >
       {iconSlot}

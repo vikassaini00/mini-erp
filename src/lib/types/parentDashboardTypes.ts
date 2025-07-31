@@ -1,5 +1,22 @@
 // src/lib/types.ts
+import {
+  Home, HeartPulse, Receipt, Utensils, MessageCircle, BookUser, Clock, Circle
+} from "lucide-react";
 
+// 1. This is now the SINGLE SOURCE OF TRUTH for your icons.
+export const parentIconMap = {
+  Home,
+  HeartPulse,
+  Receipt,
+  Utensils,
+  MessageCircle,
+  BookUser, // It is correctly defined here
+  Clock,
+  Circle,
+} as const;
+
+// 2. This is the SINGLE SOURCE OF TRUTH for the IconName type.
+export type IconName = keyof typeof parentIconMap;
 /**
  * This file contains all the shared TypeScript types and interfaces 
  * for the entire Parent Portal. By centralizing them here, we can ensure 
@@ -160,6 +177,34 @@ export interface MedicationRecord {
   start_date: string;
   end_date: string | null;
   status: 'active' | 'inactive' | 'completed';
+}
+
+export interface ParentNavItem {
+  href: string;
+  label: string;
+  iconName: IconName;
+  disabled?: boolean;
+}
+
+export interface ParentMobileNavProps {
+  navItems: ParentNavItem[];
+  onLinkClick?: () => void;
+}
+
+export interface ParentNavProps {
+  preschoolIdentifier: string;
+  preschoolName: string;
+  preschoolLogoUrl?: string | null;
+  parentDisplayName: string;
+  childrenInfo: ChildInfoForLayout[];
+  navItems: ParentNavItem[];
+}
+
+export interface ParentMobileHeaderProps {
+  preschoolIdentifier: string;
+  preschoolName: string;
+  preschoolLogoUrl?: string | null;
+  navItems: ParentNavItem[];
 }
 
 

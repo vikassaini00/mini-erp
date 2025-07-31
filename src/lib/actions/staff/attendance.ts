@@ -67,8 +67,8 @@ export async function saveStaffAttendance(preschoolId: string, payload: z.infer<
     staff_id: item.staff_id,
     attendance_date: item.attendance_date,
     status: item.status,
-    check_in_time: item.check_in_time,
-    check_out_time: item.check_out_time,
+    check_in_time: item.check_in_time || null,
+    check_out_time: item.check_out_time || null,
   }));
   
   // Use `upsert` to either create a new record or update an existing one for that day

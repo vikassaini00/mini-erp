@@ -1,10 +1,8 @@
-//src/app/[preschoolIdentifier]/(admin)/admin-dashboard/client.tsx
-
 "use client";
 
 import React from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+// ✅ Framer Motion has been removed from the imports
 import {
   Card,
   CardContent,
@@ -25,6 +23,7 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { PreschoolDashboardData } from "@/lib/types/preschoolDashboard";
+
 interface PreschoolAdminDashboardClientProps {  
   data: PreschoolDashboardData;
 }
@@ -39,7 +38,7 @@ function formatDate(dateString: string) {
 }
 
 export default function PreschoolAdminDashboardClient({ data }: PreschoolAdminDashboardClientProps) {
-  const { preschoolId, /* preschoolName not used */ stats, recentActivities, upcomingEventsPreview } = data;
+  const { preschoolId, stats, recentActivities, upcomingEventsPreview } = data;
 
   return (
     <div className="space-y-6">
@@ -48,22 +47,24 @@ export default function PreschoolAdminDashboardClient({ data }: PreschoolAdminDa
           <h1 className="text-2xl font-semibold md:text-3xl bg-gradient-to-r from-blue-600 via-purple-500 to-pink-500 text-transparent bg-clip-text">
             Welcome, Admin!
           </h1>
-          <p className="text-muted-foreground">Here&apos;s what&apos;s happening at your preschool today.</p>
+          <p className="text-muted-foreground">Here's what's happening at your school today.</p>
         </div>
         <div className="flex gap-2">
+          {/* ✅ Replaced hover:scale with a lighter CSS transition for a similar effect */}
           <Link href={`/${preschoolId}/admissions/new`}>
-            <Button className="transition-transform hover:scale-[1.03]">
+            <Button className="transition-transform duration-200 hover:-translate-y-px">
               <Users className="mr-2 h-4 w-4" /> New Student Admission
             </Button>
           </Link>
           <Link href={`/${preschoolId}/fees/payments/new`}>
-            <Button variant="secondary" className="transition-transform hover:scale-[1.03]">
+            <Button variant="secondary" className="transition-transform duration-200 hover:-translate-y-px">
               <DollarSign className="mr-2 h-4 w-4" /> Accept Payment
             </Button>
           </Link>
         </div>
       </div>
 
+      {/* The StatCards will now appear instantly without the staggered animation */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatCard title="Active Students" value={stats.activeStudents.toString()} icon={<Users className="h-4 w-4" />} href={`/${preschoolId}/students`} />
         <StatCard title="Active Staff" value={stats.activeStaff.toString()} icon={<UserCog className="h-4 w-4" />} href={`/${preschoolId}/staff`} />
@@ -84,19 +85,12 @@ export default function PreschoolAdminDashboardClient({ data }: PreschoolAdminDa
           </CardHeader>
           <CardContent>
             {recentActivities.length > 0 ? (
-              <motion.ul
-                initial="hidden"
-                animate="visible"
-                variants={{
-                  hidden: { opacity: 0 },
-                  visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-                }}
-                className="space-y-4"
-              >
+              // ✅ Replaced motion.ul with a standard ul
+              <ul className="space-y-4">
                 {recentActivities.slice(0, 2).map((activity) => (
-                  <motion.li
+                  // ✅ Replaced motion.li with a standard li
+                  <li
                     key={activity.id}
-                    variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }}
                     className="flex items-start space-x-3"
                   >
                     <Avatar className="h-9 w-9 border">
@@ -109,9 +103,9 @@ export default function PreschoolAdminDashboardClient({ data }: PreschoolAdminDa
                       <p className="text-sm font-medium text-foreground">{activity.description}</p>
                       <p className="text-xs text-muted-foreground">{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date(activity.timestamp))}</p>
                     </div>
-                  </motion.li>
+                  </li >
                 ))}
-              </motion.ul>
+              </ul>
             ) : (
               <p className="text-sm text-muted-foreground text-center">🎉 All caught up! No recent activity.</p>
             )}
@@ -154,7 +148,7 @@ export default function PreschoolAdminDashboardClient({ data }: PreschoolAdminDa
   );
 }
 
-const MotionCard = motion.create(Card);
+// ✅ Removed the MotionCard component definition entirely
 
 const StatCard = ({ title, value, icon, href, variant }: {
   title: string,
@@ -163,12 +157,8 @@ const StatCard = ({ title, value, icon, href, variant }: {
   href: string,
   variant?: 'warning' | 'info'
 }) => (
-  <MotionCard
-    initial={{ opacity: 0, y: 10 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.4, ease: "easeOut" }}
-    className="shadow-md border border-gray-200 hover:shadow-lg transition-shadow duration-300"
-  >
+  // ✅ Replaced MotionCard with a standard Card component
+  <Card className="shadow-md border border-gray-200 hover:shadow-lg transition-all duration-300 hover:-translate-y-px">
     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
       <CardTitle className="text-sm font-medium">{title}</CardTitle>
       <div className={`h-5 w-5 ${variant === 'warning' ? 'text-orange-500' : variant === 'info' ? 'text-blue-500' : 'text-muted-foreground'}`}>
@@ -190,5 +180,5 @@ const StatCard = ({ title, value, icon, href, variant }: {
         </Button>
       </CardFooter>
     )}
-  </MotionCard>
+  </Card>
 );

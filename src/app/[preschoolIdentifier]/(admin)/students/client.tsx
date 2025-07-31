@@ -152,9 +152,6 @@ export default function ManageStudentsClientPage({
           <h1 className="text-2xl font-semibold md:text-3xl">Student Management</h1>
           <p className="text-muted-foreground">View, add, and manage student records ({totalCount} total students found).</p>
         </div>
-        <Link href={`/${preschoolId}/students/new`}>
-          <Button> <UserPlus className="mr-2 h-4 w-4" /> Add New Student </Button>
-        </Link>
       </div>
 
       <Card>

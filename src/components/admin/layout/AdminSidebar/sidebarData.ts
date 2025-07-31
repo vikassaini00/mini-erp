@@ -4,6 +4,7 @@ import {
   Home,
   Users,
   BookOpen,
+  Clock,
   DollarSign,
   CalendarDays,
   BarChart3,
@@ -128,8 +129,13 @@ export const getSidebarData = (preschoolIdentifier: string): SidebarNavModule[] 
             icon: BookOpen,
           },
           {
+            title: "Timetable",
+            href: `/${preschoolIdentifier}/timetable`, // The path to your new page
+            icon: Clock, // Use the imported Clock icon
+          },
+          {
             title: "Lesson Plans",
-            href: `/${preschoolIdentifier}/curriculum/lesson-plans`,
+            href: `/${preschoolIdentifier}/lesson-plans`,
             icon: BookOpen,
           },
         ],
@@ -265,14 +271,14 @@ export const getSidebarData = (preschoolIdentifier: string): SidebarNavModule[] 
           },
           {
             title: "Events Calendar",
-            href: `/${preschoolIdentifier}/events`,
+            href: `/${preschoolIdentifier}/manage-events`,
             icon: CalendarDays,
           },
           {
             title: "Nutrition / Menu",
-            href: `/${preschoolIdentifier}/nutrition`,
+            href: `/${preschoolIdentifier}/nutrition-menu`,
             icon: Utensils,
-          },
+          },  
         ],
       },
        {
@@ -280,7 +286,7 @@ export const getSidebarData = (preschoolIdentifier: string): SidebarNavModule[] 
         items: [
           {
             title: "Health Records",
-            href: `/${preschoolIdentifier}/health`,
+            href: `/${preschoolIdentifier}/health-records`,
             icon: HeartPulse,
           },
         ],

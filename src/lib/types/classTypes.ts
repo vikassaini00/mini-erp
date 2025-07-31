@@ -1,5 +1,5 @@
 // src/lib/types/classTypes.ts
-
+import type { Tables } from './database.types';
 /**
  * Types related to Class Management for both Admin and other portals.
  */
@@ -68,19 +68,7 @@ export interface Teacher {
 
 // The shape of a teacher who is assigned to a class
 // This is the type we will use everywhere.
-export interface AssignedTeacher {
-  class_teacher_id: string;
-  preschool_id: string;
-  class_id: string;
-  teacher_id: string;
-  academic_year_id?: string | null;
-  is_primary_teacher: boolean | null;
-  created_at: string;
-  updated_at: string;
-  staff_id: string;
-  first_name?: string;
-  last_name?: string;
-}
+
 
 export interface Teacher {
   staff_id: string;
@@ -88,10 +76,6 @@ export interface Teacher {
   last_name: string;
 }
 
-export interface ActionState {
-  success: boolean;
-  message?: string;
-}
 // For Supabase response from 'class' table joins
 export interface SupabaseClassTeacher {
   teacher: Teacher | Teacher[] | null;
@@ -187,3 +171,32 @@ export interface ClassDetails {
   teacher_names?: string[];
   student_count: number; // The client component needs this
 }
+
+/**
+ * Represents a teacher who is available for selection in a dropdown.
+ * This is derived from `Tables<'staff'>['Row']`, containing only the necessary fields.
+ */
+export interface TeacherForSelection {
+  staff_id: string;
+  first_name: string | null;
+  last_name: string | null;
+}
+
+/**
+ * Represents a teacher who is currently assigned to a class.
+ * This shape is what our custom RPC `get_assigned_teachers_for_class` returns.
+ * It's a flattened combination of `class_teacher` and `staff` data.
+ */
+export interface AssignedTeacher {
+  class_teacher_id: string;
+  staff_id: string; // This is the staff_id from the staff table
+  is_primary_teacher: boolean | null;
+  first_name: string | null;
+  last_name: string | null;
+}
+
+// You can also keep your ActionState type here if you like
+export type ActionState = {
+  success: boolean;
+  message: string;
+};

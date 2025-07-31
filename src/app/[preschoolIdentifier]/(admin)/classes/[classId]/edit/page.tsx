@@ -75,7 +75,7 @@ export default async function EditClassPage(
   return (
     <div className="space-y-4">
       <Link
-        href={`/${preschoolIdentifier}/admin/classes`}
+        href={`/${preschoolIdentifier}/classes`}
         className="inline-flex items-center text-sm text-muted-foreground hover:text-primary mb-2"
       >
         <ChevronLeft className="mr-1 h-4 w-4" />

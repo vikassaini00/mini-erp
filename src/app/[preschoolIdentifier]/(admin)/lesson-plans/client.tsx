@@ -11,10 +11,8 @@ interface Props {
   preschoolIdentifier: string;
   initialLessonPlans: LessonPlanWithClass[];
 }
-
 export default function LessonPlansClient({ preschoolIdentifier, initialLessonPlans }: Props) {
   const [lessonPlans] = useState(initialLessonPlans);
-
   return (
     <div className="p-6 space-y-6">
       <div className="flex justify-between items-center">
@@ -23,7 +21,6 @@ export default function LessonPlansClient({ preschoolIdentifier, initialLessonPl
           <Button>Add New Plan</Button>
         </Link>
       </div>
-
       {lessonPlans.length === 0 ? (
         <Skeleton className="h-20 w-full" />
       ) : (
@@ -35,7 +32,6 @@ export default function LessonPlansClient({ preschoolIdentifier, initialLessonPl
                 <p className="text-sm text-muted-foreground">
                   {plan.week_start_date} – {plan.week_end_date}
                 </p>
-
                 <div className="flex gap-2">
                   <Link href={`/${preschoolIdentifier}/lesson-plans/${plan.id}/view`}>
                     <Button variant="outline" size="sm">View</Button>

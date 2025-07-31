@@ -1,62 +1,89 @@
 import { notFound } from "next/navigation";
-import { getSharedLayoutData } from "@/lib/actions/layout/layoutActions";
 import { createClient } from "@/lib/supabase/server";
 import { getRoutesAndStops } from "@/lib/actions/transport/routes";
+import { getSharedLayoutData } from "@/lib/actions/layout/layoutActions";
 import { StudentTransportationClient } from "./client";
+import { 
+    type FormattedStudentAssignment,
+    type TransportRouteWithDetails // Import this for type safety on `allRoutes`
+} from "@/lib/types/transportTypes";
 
-// Fetches the student's current active transport assignment
+// Fetches the student's current assignment using a robust "flat" select.
 async function getStudentTransportAssignment(studentId: string) {
+    // As requested, using your custom createClient wrapper.
+    // Note: For server components, the official recommendation is createServerClient from @supabase/ssr.
     const supabase = await createClient();
     
-    // ✅ THE FINAL FIX IS HERE:
-    // Specify the foreign key column names in the join syntax.
-    // This tells Supabase it's a one-to-one join on that column.
-    const { data, error } = await supabase
+    console.log(`[Server] Fetching assignment for studentId: ${studentId}`);
+    
+    // This query fetches a single "flat" object, which is reliable.
+    const { data: flatData, error } = await supabase
       .from('student_transport_assignments')
       .select(`
-        assignment_id,
-        route: transport_routes!student_transport_assignments_route_id_fkey ( route_id, route_name ),
-        stop: transport_stops!student_transport_assignments_stop_id_fkey ( stop_id, stop_name, monthly_fee )
+        *,
+        transport_routes(*),
+        transport_stops(*)
       `)
       .eq('student_id', studentId)
       .eq('status', 'Active')
-      .maybeSingle(); // This ensures the *outer* query returns a single object or null
+      .single();
+
+    // Log the raw data exactly as it comes from the database
+    console.log("[Server] Raw data fetched:", JSON.stringify(flatData, null, 2));
     
-    if (error) {
-        console.error("Error fetching student transport assignment:", error);
+    // Handle any unexpected errors. A "not found" error is normal for unassigned students.
+    if (error && error.code !== 'PGRST116') {
+        console.error("Error fetching flat student transport assignment:", error.message);
         return null;
     }
-    // Now, `data` will perfectly match your client-side `currentAssignment` type.
-    return data;
+
+    // If no record was found, flatData will be null. Return it directly.
+    if (!flatData) {
+        console.log("[Server] No active assignment found. Returning null.");
+        return null;
+    }
+
+    // This is the crucial transformation step.
+    // It converts the flat object into the nested structure the client expects.
+    if (!flatData.transport_routes || !flatData.transport_stops) {
+        console.error("Data integrity error: Assignment exists but its route or stop is missing.", flatData);
+        return null; // Prevent a crash if data is broken
+    }
+    
+    const formattedData: FormattedStudentAssignment = {
+        assignment_id: flatData.assignment_id,
+        route: {
+            route_id: flatData.transport_routes.route_id,
+            route_name: flatData.transport_routes.route_name
+        },
+        stop: {
+            stop_id: flatData.transport_stops.stop_id,
+            stop_name: flatData.transport_stops.stop_name,
+            monthly_fee: flatData.transport_stops.monthly_fee
+        }
+    };
+    
+    console.log("[Server] Successfully transformed data for client:", JSON.stringify(formattedData, null, 2));
+    return formattedData;
 }
 
-// Fetches basic student info for the header
 async function getStudentInfo(studentId: string) {
     const supabase = await createClient();
     const { data } = await supabase.from('student').select('first_name, last_name').eq('student_id', studentId).single();
     return data;
 }
 
-export default async function StudentTransportationPage({
-  params,
-}: {
-  params: Promise<{ preschoolIdentifier: string; studentId: string }>;
-}) {
-  const { preschoolIdentifier, studentId } = await  params;
+export default async function StudentTransportationPage({ params }: { params: Promise<{ preschoolIdentifier: string; studentId: string }>; }) {
+  const { preschoolIdentifier, studentId } = await params;
 
-  const layoutData = await getSharedLayoutData(preschoolIdentifier);
-  if (!layoutData || layoutData.role !== 'admin') {
-    notFound();
-  }
-  const preschoolId = layoutData.preschool.id;
-
-  const [student, currentAssignment, allRoutes] = await Promise.all([
+  const [layoutData, student, currentAssignment, allRoutes] = await Promise.all([
+    getSharedLayoutData(preschoolIdentifier),
     getStudentInfo(studentId),
     getStudentTransportAssignment(studentId),
-    getRoutesAndStops(preschoolId),
+    getRoutesAndStops(preschoolIdentifier),
   ]);
 
-  if (!student) {
+  if (!layoutData || layoutData.role !== 'admin' || !student || !allRoutes) {
     notFound();
   }
 
@@ -68,8 +95,8 @@ export default async function StudentTransportationPage({
         </div>
         <StudentTransportationClient
             studentId={studentId}
-            currentAssignment={currentAssignment}
-            allRoutes={allRoutes}
+            currentAssignment={currentAssignment} // Pass the perfectly formatted data
+            allRoutes={allRoutes as TransportRouteWithDetails[]} // Cast to ensure type safety
         />
     </div>
   );

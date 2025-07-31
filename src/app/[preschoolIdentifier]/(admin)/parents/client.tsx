@@ -86,11 +86,6 @@ const getColumns = (preschoolId: string): ColumnDef<ParentListItem>[] => [
             <DropdownMenuItem asChild>
                 <Link href={profileLink}>View/Edit Profile</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => navigator.clipboard.writeText(parent.parent_id)}
-            >
-              Copy Parent ID
-            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       );

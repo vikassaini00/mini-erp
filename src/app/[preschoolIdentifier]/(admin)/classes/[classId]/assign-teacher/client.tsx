@@ -2,162 +2,162 @@
 
 "use client";
 
-import React, { useEffect, useRef, useActionState } from "react";
-import { useFormStatus } from "react-dom";
-import { toast } from "sonner";
+import React, { useState, useTransition, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Label } from "@/components/ui/label";
+import { Save, Loader2, Trash2, UserPlus } from 'lucide-react';
+import type { AssignedTeacher, TeacherForSelection } from '@/lib/types/classTypes';
+import { updateClassTeachersAction } from '@/lib/actions/class/classTeacherActions';
 
-
-// Import the shared types from your central types file.
-// ✅ Assuming 'Teacher' and 'AssignedTeacher' are defined in classTypes.
-import type { Teacher, AssignedTeacher, ActionState } from '@/lib/types/classTypes';
-// Import the server actions.
-import { 
-  assignTeacherToClassAction, 
-  removeTeacherFromClassAction,
-} from '@/lib/actions/class';
-
-// Helper component for the submit button's state.
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button 
-      type="submit" 
-      disabled={pending} 
-      className="w-full px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
-    >
-      {pending ? "Assigning..." : "Assign Teacher"}
-    </button>
-  );
-}
-
-// ✅ 1. ADD `className` to the Props interface.
-interface Props {
-  preschoolId: string;
+interface AssignTeacherClientProps {
+  initialAssignedTeachers: AssignedTeacher[];
+  availableTeachers: TeacherForSelection[];
   classId: string;
-  availableTeachers: Teacher[];
-  initialAssignedTeachers: AssignedTeacher[]; // Renamed for clarity
-  className: string;
+  preschoolId: string;
 }
 
-export default function AssignTeacherClient({
-  preschoolId,
-  classId,
+export default function AssignTeacherClientPage({
+  initialAssignedTeachers,
   availableTeachers,
-  initialAssignedTeachers, // Renamed for clarity
-  className, // ✅ Destructure the new prop
-}: Props) {
-  const formRef = useRef<HTMLFormElement>(null);
-  
-  // The list of assigned teachers is now controlled by the prop from the server.
-  const assignedTeachers = initialAssignedTeachers;
+  classId,
+  preschoolId,
+}: AssignTeacherClientProps) {
+  const router = useRouter();
+  const [isSaving, startSavingTransition] = useTransition();
+  const [assigned, setAssigned] = useState<AssignedTeacher[]>(initialAssignedTeachers);
+  const [selectedTeacherToAdd, setSelectedTeacherToAdd] = useState<string>('');
 
-  const initialState: ActionState = { success: false, message: "" };
-  const [state, formAction] = useActionState(assignTeacherToClassAction, initialState);
+  const availableTeachersForSelection = useMemo(() => {
+    const assignedIds = new Set(assigned.map(t => t.staff_id));
+    return availableTeachers.filter(t => !assignedIds.has(t.staff_id));
+  }, [assigned, availableTeachers]);
 
-  useEffect(() => {
-    if (state.message) {
-      if (state.success) {
-        toast.success(state.message);
-        formRef.current?.reset();
-      } else {
-        toast.error("Assignment Failed", { description: state.message });
-      }
-    }
-  }, [state]);
-
-  const handleRemove = async (teacher: AssignedTeacher) => {
-    const confirmed = confirm(`Are you sure you want to remove ${teacher.first_name} ${teacher.last_name} from this class?`);
-    if (confirmed) {
-      toast.info("Unassigning teacher...");
-      // The server action should call revalidatePath, which will cause the server page
-      // to refetch data and pass down a new `initialAssignedTeachers` prop.
-      const result = await removeTeacherFromClassAction(teacher.class_teacher_id, preschoolId, classId);
-
-      if (result.success) {
-        toast.success(result.message);
-      } else {
-        toast.error("Removal Failed", { description: result.message });
-      }
+  const handleAddTeacher = () => {
+    if (!selectedTeacherToAdd) return;
+    const teacherToAdd = availableTeachers.find(t => t.staff_id === selectedTeacherToAdd);
+    if (teacherToAdd) {
+      const newAssignment: AssignedTeacher = {
+        class_teacher_id: `temp-${crypto.randomUUID()}`, // Temporary ID for React key
+        staff_id: teacherToAdd.staff_id,
+        first_name: teacherToAdd.first_name,
+        last_name: teacherToAdd.last_name,
+        is_primary_teacher: assigned.length === 0, // Make first teacher added the primary one
+      };
+      setAssigned(prev => [...prev, newAssignment]);
+      setSelectedTeacherToAdd('');
     }
   };
 
-  // ✅ 2. FIX THE LOGIC BUG HERE.
-  //    The `AssignedTeacher` type has `teacher_id`, not `staff_id`.
-  const unassignedTeachers = availableTeachers.filter(
-    (availTeacher) => !assignedTeachers.some((assigned) => assigned.teacher_id === availTeacher.staff_id)
-  );
+  const handleRemoveTeacher = (staffIdToRemove: string) => {
+    setAssigned(prev => prev.filter(t => t.staff_id !== staffIdToRemove));
+  };
+
+  const handleSetPrimary = (primaryStaffId: string) => {
+    setAssigned(prev => prev.map(t => ({
+      ...t,
+      is_primary_teacher: t.staff_id === primaryStaffId,
+    })));
+  };
+
+  const handleSaveChanges = () => {
+    if (assigned.length > 0 && !assigned.some(t => t.is_primary_teacher)) {
+      toast.error("Please select one teacher as the primary teacher.");
+      return;
+    }
+    
+    const payload = assigned.map(t => ({
+      teacher_id: t.staff_id,
+      is_primary_teacher: !!t.is_primary_teacher,
+    }));
+    
+    startSavingTransition(async () => {
+      const result = await updateClassTeachersAction(preschoolId, classId, payload);
+      if (result.success) {
+        toast.success(result.message);
+        router.refresh();
+      } else {
+        toast.error("Failed to save changes", { description: result.message });
+      }
+    });
+  };
 
   return (
-    <div className="space-y-8 max-w-4xl mx-auto p-4 sm:p-6">
-      {/* 
-        This is a personal preference, but usually a "Back" link isn't needed
-        as browsers have a back button. You can keep it if you like.
-        If you do, make sure `preschoolIdentifier` is passed in as a prop.
-      */}
-      {/* <Link href={`/${preschoolIdentifier}/classes/`}>Back to Classes</Link> */}
-        
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Assign Teachers</h1>
-        {/* ✅ 3. USE the new `className` prop in the UI. */}
-        <p className="text-muted-foreground">
-          For Class: <span className="font-semibold text-primary">{className}</span>
-        </p>
-      </div>
-
-      <form ref={formRef} action={formAction} className="p-6 border rounded-lg bg-card text-card-foreground shadow-sm">
-        <input type="hidden" name="preschoolId" value={preschoolId} />
-        <input type="hidden" name="classId" value={classId} />
-        
-        <h3 className="text-lg font-semibold mb-4">Add a Teacher</h3>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="sm:col-span-2">
-            <label htmlFor="teacherId" className="block font-medium text-sm mb-1">Teacher</label>
-            <select name="teacherId" id="teacherId" defaultValue="" required className="w-full border p-2 rounded-md bg-background">
-              <option value="" disabled>-- Choose a teacher --</option>
-              {unassignedTeachers.length > 0 ? (
-                unassignedTeachers.map((teacher) => (
-                  <option key={teacher.staff_id} value={teacher.staff_id}>
-                    {teacher.first_name} {teacher.last_name}
-                  </option>
-                ))
-              ) : (
-                <option value="" disabled>No available teachers to assign</option>
-              )}
-            </select>
-          </div>
-          <div className="flex items-end">
-             <SubmitButton />
-          </div>
-        </div>
-        <div className="flex items-center space-x-2 mt-4">
-          <input type="checkbox" name="isPrimary" id="isPrimary" className="h-4 w-4" />
-          <label htmlFor="isPrimary" className="text-sm">Set as Primary Teacher</label>
-        </div>
-      </form>
-
-      <div>
-        <h3 className="text-lg font-semibold mb-4">Currently Assigned Teachers</h3>
-        <div className="border rounded-lg">
-          {assignedTeachers.length === 0 ? (
-            <p className="p-8 text-center text-muted-foreground">No teachers are assigned to this class.</p>
+    <div className="grid gap-6 md:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardTitle>Assigned Teachers</CardTitle>
+          <CardDescription>
+            {assigned.length > 0 
+              ? "Manage teachers assigned to this class. One must be primary."
+              : "No teachers are currently assigned to this class."
+            }
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {assigned.length > 0 ? (
+            <RadioGroup onValueChange={handleSetPrimary} value={assigned.find(t => t.is_primary_teacher)?.staff_id}>
+              <Table>
+                <TableHeader>
+                  <TableRow><TableHead>Name</TableHead><TableHead>Primary</TableHead><TableHead className="text-right">Actions</TableHead></TableRow>
+                </TableHeader>
+                <TableBody>
+                  {assigned.map(teacher => (
+                    <TableRow key={teacher.staff_id}>
+                      <TableCell className="font-medium">{teacher.first_name} {teacher.last_name}</TableCell>
+                      <TableCell><RadioGroupItem value={teacher.staff_id} /></TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="icon" onClick={() => handleRemoveTeacher(teacher.staff_id)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </RadioGroup>
           ) : (
-            <ul className="divide-y">
-              {assignedTeachers.map((teacher) => (
-                <li key={teacher.class_teacher_id} className="flex justify-between items-center p-4">
-                  <div>
-                    <span className="font-medium">{teacher.first_name} {teacher.last_name}</span>
-                    {teacher.is_primary_teacher && <span className="ml-3 text-xs font-bold text-green-700 bg-green-100 px-2.5 py-1 rounded-full">Primary</span>}
-                  </div>
-                  <button
-                    onClick={() => handleRemove(teacher)}
-                    className="px-3 py-1 text-sm bg-destructive text-destructive-foreground rounded-md hover:bg-destructive/90"
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
+             <div className="text-center py-10 text-sm text-muted-foreground">
+                <p>Add teachers from the panel on the right.</p>
+             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Add Teacher</CardTitle>
+            <CardDescription>Select a staff member to assign to this class.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex items-center gap-2">
+            <Select value={selectedTeacherToAdd} onValueChange={setSelectedTeacherToAdd}>
+              <SelectTrigger><SelectValue placeholder="Select a teacher to add..." /></SelectTrigger>
+              <SelectContent>
+                {availableTeachersForSelection.map(teacher => (
+                  <SelectItem key={teacher.staff_id} value={teacher.staff_id}>
+                    {teacher.first_name} {teacher.last_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button onClick={handleAddTeacher} disabled={!selectedTeacherToAdd}>
+              <UserPlus className="h-4 w-4" />
+            </Button>
+          </CardContent>
+        </Card>
+
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => router.back()} disabled={isSaving}>Cancel</Button>
+          <Button onClick={handleSaveChanges} disabled={isSaving}>
+            {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            Save Changes
+          </Button>
         </div>
       </div>
     </div>

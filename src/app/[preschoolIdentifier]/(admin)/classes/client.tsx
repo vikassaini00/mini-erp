@@ -211,6 +211,7 @@ export default function ManageClassesClientPage({ preschoolId, initialClasses, a
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild><Link href={`/${preschoolId}/classes/${cls.class_id}/edit`}><Edit3 className="mr-2 h-4 w-4"/> Edit Details</Link></DropdownMenuItem>
                         <DropdownMenuItem asChild><Link href={`/${preschoolId}/classes/${cls.class_id}/roster`}><Users className="mr-2 h-4 w-4"/> Manage Roster</Link></DropdownMenuItem>
+                        <DropdownMenuItem asChild><Link href={`/${preschoolId}/classes/${cls.class_id}/assign-teacher`}><Users className="mr-2 h-4 w-4"/> Assign Teacher</Link></DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => handleDelete(cls.class_id, cls.name)} className="text-destructive focus:text-destructive focus:bg-destructive/10" disabled={isDeleting === cls.class_id}><Trash2 className="mr-2 h-4 w-4"/> Delete Class</DropdownMenuItem>
                       </DropdownMenuContent>

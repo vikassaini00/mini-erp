@@ -44,7 +44,7 @@ export function RecentInquiriesTable({ inquiries, preschoolIdentifier }: RecentI
                     <TableCell className="text-right">
                       {/* This link should go to your full inquiries list/management page */}
                       <Button asChild variant="outline" size="sm">
-                        <Link href={`/${preschoolIdentifier}/admissions/inquiries`}>
+                        <Link href={`/${preschoolIdentifier}/admissions/admission-inquiries`}>
                           Manage
                         </Link>
                       </Button>

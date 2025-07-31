@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  title: "Login to Early Explorer",
-  description: "Access your preschool management dashboard.",
+  title: "Login",
+  description: "Access your school management dashboard.",
 };
 
 export default function LoginPage() {

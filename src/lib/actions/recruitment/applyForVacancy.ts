@@ -24,9 +24,9 @@ const applySchema = z.object({
   email: z.string().email("A valid email is required."),
   phoneNumber: z.string().min(10, "A valid phone number is required."),
   hasExperience: z.boolean().optional(),
-  teachingPhilosophy: z.string().optional(),
+  teachingPhilosophy: z.string().nullable().optional(), 
   hasFirstAid: z.boolean().optional(),
-  customQuestionAnswer: z.string().optional(),
+  customQuestionAnswer: z.string().nullable().optional(), 
 });
 
 /**
@@ -88,7 +88,7 @@ export async function applyForVacancyAction(
 
     // Upload to your 'resumes' bucket (ensure this bucket exists and is public)
     const { error: uploadError } = await supabase.storage
-      .from('resumes')
+      .from('documents')
       .upload(filePath, resumeFile);
 
     if (uploadError) {
@@ -96,7 +96,7 @@ export async function applyForVacancyAction(
     }
     
     // Get the public URL of the uploaded file
-    const { data: urlData } = supabase.storage.from('resumes').getPublicUrl(filePath);
+    const { data: urlData } = supabase.storage.from('documents').getPublicUrl(filePath);
     const resumeUrl = urlData.publicUrl;
 
     // 3. Save the complete application to the database
@@ -117,7 +117,7 @@ export async function applyForVacancyAction(
     if (dbError) {
       // If the database insert fails, try to remove the orphaned file from storage
       if (filePath) {
-        await supabase.storage.from('resumes').remove([filePath]);
+        await supabase.storage.from('documents').remove([filePath]);
       }
       throw new Error(`Database insert failed: ${dbError.message}`);
     }

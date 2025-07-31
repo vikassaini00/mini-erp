@@ -27,8 +27,8 @@ async function getMyLeavePageData(preschoolId: string, staffId: string) {
         supabase.rpc('get_staff_leave_balances', { p_staff_id: staffId }),
         supabase
           .from('leave_applications')
-          .select('*, leave_type:leave_types(name)')
-          .eq('staff_id', staffId)
+          .select('*, leave_type:leave_types!inner(name, is_deductible)')
+          .eq('leave_type.is_deductible', true) 
           .order('start_date', { ascending: false }),
         supabase
           .from('leave_types')
