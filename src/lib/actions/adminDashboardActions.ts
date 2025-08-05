@@ -1,7 +1,10 @@
+// src/lib/actions/adminDashboardActions.ts
+
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
 import type { PreschoolDashboardData } from "@/lib/types/preschoolDashboard"
+import { Database } from "../types/database.types";
 
 interface PreschoolDetails {
   id: string; // UUID
@@ -194,5 +197,58 @@ export async function fetchUpcomingEventsPreviewForAdmin(
     return [];
   } finally {
     console.log(`[ADMIN_DASH_ACTION] EXIT fetchUpcomingEventsPreviewForAdmin(${actualPreschoolUUID}, limit=${limit})`);
+  }
+}
+
+export async function fetchAdmissionsFunnel(preschoolId: string) {
+  console.log(`[ADMIN_DASH_ACTION] ENTER fetchAdmissionsFunnel(${preschoolId})`);
+  // ✅ FIX: Call createClient without the generic type. It's already typed.
+  const supabase = await createClient(); 
+
+  try {
+    const { data, error } = await supabase.rpc('get_admission_funnel', { 
+      p_preschool_id: preschoolId 
+    });
+
+    if (error) {
+      console.error(`[ADMIN_DASH_ACTION] ERROR fetchAdmissionsFunnel`, error.message);
+      return null;
+    }
+
+    console.log(`[ADMIN_DASH_ACTION] SUCCESS fetchAdmissionsFunnel ->`, data);
+    return data;
+  } catch (e: unknown) {
+    console.error(`[ADMIN_DASH_ACTION] CRITICAL ERROR fetchAdmissionsFunnel`, e);
+    return null;
+  } finally {
+    console.log(`[ADMIN_DASH_ACTION] EXIT fetchAdmissionsFunnel(${preschoolId})`);
+  }
+}
+
+/**
+ * Fetches data for the monthly collections bar chart using an RPC call.
+ */
+export async function fetchMonthlyCollections(preschoolId: string) {
+  console.log(`[ADMIN_DASH_ACTION] ENTER fetchMonthlyCollections(${preschoolId})`);
+  // ✅ FIX: Call createClient without the generic type. It's already typed.
+  const supabase = await createClient();
+
+  try {
+    const { data, error } = await supabase.rpc('get_monthly_collection_trend', { 
+      p_preschool_id: preschoolId 
+    });
+
+    if (error) {
+      console.error(`[ADMIN_DASH_ACTION] ERROR fetchMonthlyCollections`, error.message);
+      return null;
+    }
+    console.log(`[DATABASE_RPC_OUTPUT] get_monthly_collection_trend returned:`, JSON.stringify(data, null, 2));
+    console.log(`[ADMIN_DASH_ACTION] SUCCESS fetchMonthlyCollections ->`, data);
+    return data;
+  } catch (e: unknown) {
+    console.error(`[ADMIN_DASH_ACTION] CRITICAL ERROR fetchMonthlyCollections`, e);
+    return null;
+  } finally {
+    console.log(`[ADMIN_DASH_ACTION] EXIT fetchMonthlyCollections(${preschoolId})`);
   }
 }

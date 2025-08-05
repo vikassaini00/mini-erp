@@ -21,6 +21,7 @@ const getParentNavItems = (preschoolIdentifier: string, defaultChildId: string):
   { href: `/${preschoolIdentifier}/nutrition`, label: "Nutrition", iconName: "Utensils" },
   { href: `/${preschoolIdentifier}/parent-dashboard/attendance`, label: "Attendance", iconName: "BookUser" },
   { href: `/${preschoolIdentifier}/student-timetable`, label: "Time-Table", iconName: "Clock" },
+  
 ];
 
 export default async function ParentLayout({

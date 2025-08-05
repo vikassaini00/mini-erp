@@ -45,6 +45,43 @@ export type StudentTransportAssignment = Database['public']['Tables']['student_t
 /**
  * Data structure for the main Transport Dashboard page.
  */
+// lib/types/transportTypes.ts
+
+/**
+ * Defines the shape of a single row of data returned by the `get_transport_roster` RPC.
+ * This is the primary data type for the roster list.
+ */
+export type RosterRow = {
+  student_id: string;
+  student_name: string;
+  class_name: string | null;
+  route_name: string;
+  stop_name: string;
+  parent_name: string | null;
+  parent_phone: string | null;
+};
+
+export type ClassFilter = { id: string; name: string; };
+export type StopFilter = { stop_id: string; stop_name: string; };
+export type RouteFilter = { route_id: string; route_name: string; stops: StopFilter[]; };
+/**
+ * Defines the shape of the data needed for the filter dropdowns.
+ */
+export interface FilterData {
+  classes: {
+    id: string;
+    name: string;
+  }[];
+  routes: {
+    route_id: string;
+    route_name: string;
+    stops: {
+      stop_id: string;
+      stop_name: string;
+    }[];
+  }[];
+}
+
 export interface TransportDashboardData {
   stats: {
     total_students_enrolled: number;

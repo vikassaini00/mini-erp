@@ -101,7 +101,15 @@ export interface ReceiptPayment {
   amount_paid_paisa: number;
   payment_mode: string;
   transaction_reference: string | null;
-  payment_date: string; // or Date, depending on how you handle dates
+  payment_date: string;
+  
+  preschool: {
+    id: string;
+    name: string;
+    address: string | null;
+    logo_url: string | null;
+  };
+  // or Date, depending on how you handle dates
 
   // From student table + joined class name
   student: {

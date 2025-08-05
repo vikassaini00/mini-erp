@@ -16,10 +16,10 @@ export default function CTASection(): JSX.Element {
           className="space-y-4"
         >
           <h2 className="text-3xl font-bold tracking-tighter md:text-4xl/tight">
-            Ready to Elevate Your Playschool?
+            Ready to Elevate Your School?
           </h2>
           <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-            Join the growing community of playschools transforming their operations with Early Explorer.
+            Join the growing community of schools transforming their operations with EduRachana.
             Experience the ease and efficiency firsthand.
           </p>
         </motion.div>

@@ -1,110 +1,120 @@
-// src/components/home/footer.tsx
 "use client";
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Facebook, Twitter, Linkedin } from "lucide-react";
+import { 
+  Facebook, 
+  Twitter, 
+  Linkedin, 
+  // ✅ Icons updated for the new "Services" section
+  Megaphone, 
+  Briefcase, 
+  BookMarked, 
+  LifeBuoy,
+  SendHorizonal
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+// Reusable FooterLink component
+const FooterLink = ({ href, icon: Icon, children }: { href: string; icon?: React.ElementType; children: React.ReactNode }) => (
+  <li>
+    <Link href={href} className="flex items-center gap-2 hover:text-primary transition-colors duration-200 group">
+      {Icon && <Icon className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />}
+      <span>{children}</span>
+    </Link>
+  </li>
+);
+
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
     <motion.footer
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
+      initial={{ opacity: 0 }}
+      whileInView={{ opacity: 1 }}
+      transition={{ duration: 0.8 }}
       viewport={{ once: true }}
-      className="bg-background border-t"
+      className="bg-background border-t relative overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto px-6 sm:px-12 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 text-sm text-muted-foreground">
-          {/* Company Info */}
-          <div>
-            <div className="space-y-3 text-3xl md:text-3xl font-bold leading-tight">
-              <span className="text-primary font-cocomat-bold">Edu</span>
-              <span className="text-[hsl(var(--accent))] font-cocomat-bold">Rachana.</span>
-            </div>
-            <p className="text-sm leading-relaxed">
-              Empowering schools with a modern ERP to streamline operations, improve communication, and enhance early education.
+      {/* Background Visual Elements */}
+      <div 
+        aria-hidden="true" 
+        className="absolute inset-0 z-0 pointer-events-none"
+      >
+        <div 
+          className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,_hsl(var(--border))_1px,_transparent_0)] [background-size:24px_24px] opacity-50"
+        ></div>
+        <div 
+          className="absolute bottom-0 right-0 h-1/2 w-1/2 bg-[radial-gradient(closest-side,#818cf822,#818cf800)]"
+        ></div>
+      </div>
+
+      {/* Footer Content */}
+      <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12 py-16">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-10 text-sm text-muted-foreground">
+          
+          <div className="col-span-2 md:col-span-4 lg:col-span-1 mb-6 lg:mb-0">
+            <Link href="/" className="inline-block">
+              <div className="space-y-3 text-3xl font-bold leading-tight">
+                <span className="text-primary font-cocomat-bold">Edu</span>
+                <span className="text-[hsl(var(--accent))] font-cocomat-bold">Rachana.</span>
+              </div>
+            </Link>
+            <p className="text-sm leading-relaxed mt-4">
+              The digital backbone for modern learning institutions.
             </p>
           </div>
 
-          {/* Quick Links */}
           <div>
-            <h4 className="text-foreground font-semibold mb-3">Quick Links</h4>
-            <ul className="space-y-2">
-              <li>
-                <Link href="/" className="hover:text-primary transition-colors">
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-primary transition-colors">
-                  Contact Us
-                </Link>
-              </li>
-              <li>
-                <Link href="/login?role=admin" className="hover:text-primary transition-colors">
-                  School Login
-                </Link>
-              </li>
-              <li>
-                <Link href="/login?role=parent" className="hover:text-primary transition-colors">
-                  Parent Login
-                </Link>
-              </li>
+            <h4 className="text-foreground font-semibold mb-4">Navigate</h4>
+            <ul className="space-y-3">
+              <FooterLink href="/home">Home</FooterLink>
+              <FooterLink href="/features">Features</FooterLink>
+              <FooterLink href="/contact">Contact Us</FooterLink>
             </ul>
           </div>
 
-          {/* Resources */}
+          {/* ✅ REPLACED "Portals" with "Services" */}
           <div>
-            <h4 className="text-foreground font-semibold mb-3">Resources</h4>
-            <ul className="space-y-2">
-              <li>
-                <a href="#" className="hover:text-primary transition-colors">
-                  Blog (Coming soon)
-                </a>
-              </li>
-              <li>
-                <Link href="/help" className="hover:text-primary transition-colors">
-                  Help Center
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy" className="hover:text-primary transition-colors">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/terms" className="hover:text-primary transition-colors">
-                  Terms & Conditions
-                </Link>
-              </li>
+            <h4 className="text-foreground font-semibold mb-4">Services</h4>
+            <ul className="space-y-3">
+              <FooterLink href="/digital-marketing" icon={Megaphone}>Digital Marketing</FooterLink>
+              <FooterLink href="/consulting" icon={Briefcase}>Education Consulting</FooterLink>
             </ul>
           </div>
 
-          {/* Social & Contact */}
           <div>
-            <h4 className="text-foreground font-semibold mb-3">Connect With Us</h4>
-            <div className="flex space-x-4 mb-4">
-              <a href="#" className="hover:text-primary transition-colors">
-                <Facebook className="h-5 w-5" />
-              </a>
-              <a href="#" className="hover:text-primary transition-colors">
-                <Twitter className="h-5 w-5" />
-              </a>
-              <a href="#" className="hover:text-primary transition-colors">
-                <Linkedin className="h-5 w-5" />
-              </a>
-            </div>
-            <p>Email: <a href="mailto:support@edurachana.com" className="hover:text-primary">support@edurachana.com</a></p>
-            <p>Phone: +91 98765 43210</p>
+            <h4 className="text-foreground font-semibold mb-4">Resources</h4>
+            <ul className="space-y-3">
+              <FooterLink href="/privacy" icon={BookMarked}>Privacy Policy</FooterLink>
+              <FooterLink href="/terms" icon={BookMarked}>Terms & Conditions</FooterLink>
+              <FooterLink href="/help" icon={LifeBuoy}>Help Center</FooterLink>
+            </ul>
+          </div>
+
+          <div className="col-span-2 md:col-span-4 lg:col-span-1">
+            <h4 className="text-foreground font-semibold mb-4">Get Ed-Tech Insights</h4>
+            <p className="mb-4">Join our newsletter for the latest in education technology and product updates.</p>
+            <form className="flex gap-2">
+              <Input type="email" placeholder="you@school.com" className="bg-muted/50" />
+              <Button type="submit" size="icon" aria-label="Subscribe to newsletter">
+                <SendHorizonal className="h-4 w-4" />
+              </Button>
+            </form>
           </div>
         </div>
 
-        <div className="border-t mt-10 pt-6 flex flex-col md:flex-row justify-between items-center text-xs text-muted-foreground">
-          <p>&copy; {currentYear} EduRachana. All rights reserved.</p>
-          <p>Crafted with ❤️ by Tuling Creative Hub</p>
+        {/* --- Bottom Bar --- */}
+        <div className="border-t mt-12 pt-8 flex flex-col sm:flex-row justify-between items-center text-xs text-muted-foreground gap-4">
+          <div className="flex space-x-4">
+              <a href="#" className="hover:text-primary transition-colors" aria-label="Facebook"><Facebook className="h-5 w-5" /></a>
+              <a href="#" className="hover:text-primary transition-colors" aria-label="Twitter"><Twitter className="h-5 w-5" /></a>
+              <a href="#" className="hover:text-primary transition-colors" aria-label="LinkedIn"><Linkedin className="h-5 w-5" /></a>
+          </div>
+          <p className="text-center sm:text-left">© {currentYear} EduRachana. All rights reserved.</p>
+          <p>Crafted by Tuling Creative Hub</p>
         </div>
       </div>
     </motion.footer>

@@ -1,140 +1,152 @@
-// src/middleware.ts
+import { NextResponse, type NextRequest } from 'next/server';
+import { createClient } from '@/lib/supabase/middleware';
 
-import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/middleware";
-
+// A type definition for clarity when handling user profiles.
 interface UserProfile {
   role: string;
   preschool_id: string;
 }
 
 export async function middleware(request: NextRequest) {
+  // Initialize Supabase client and response object for this request.
   const { supabase, response } = createClient(request);
   const { pathname } = request.nextUrl;
 
-  // ✅ Skip middleware for public static files
+  // Normalize path to handle trailing slashes consistently.
+  const normalizedPath = pathname.replace(/\/+$/, '') || '/';
+
+  // --- Step 1: Bypass middleware for static assets and fonts ---
+  // This prevents unnecessary checks on files that don't need authentication.
   if (
-    pathname.startsWith("/fonts") ||
-    pathname.startsWith("/images") ||
-    pathname.startsWith("/favicon") ||
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/fonts') ||
+    pathname.startsWith('/images') ||
+    pathname.startsWith('/favicon') ||
     pathname.match(/\.(svg|png|jpg|jpeg|webp|ico|ttf|woff|woff2|eot)$/)
   ) {
     return response;
   }
 
-  // Public routes — no auth required
-  const publicRoutes = [
-    "/", "/login", "/signup", "/forgot-password", "/terms", "/privacy",
-    "/contact", "/help", "/about", "/features", "/pricing","/edu-login", "/demo", "/demo-request",
-  ];
-  if (publicRoutes.includes(pathname) || pathname.startsWith("/signup/")) {
-    return response;
-  }
-
-  // --- SUPERADMIN HANDLING START ---
-  if (pathname.includes("/(superadmin)/")) {
-    // Check for superadmin session cookie set by your login API
-    const superadminSession = request.cookies.get("superadmin_session");
-    if (!superadminSession) {
-      // Redirect to your superadmin login page
-      return NextResponse.redirect(new URL("/edu-login", request.url));
-    }
-    // Allow superadmin request to proceed
-    return response;
-  }
-  // --- SUPERADMIN HANDLING END ---
-
-  // Auth check for other roles via Supabase
+  // --- Step 2: Check the user's session status early ---
+  // This is crucial for both public and protected routes.
   const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
 
-  if (authError || !user) {
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("redirect", pathname);
-    if (pathname.includes("/(admin)/")) loginUrl.searchParams.set("role", "admin");
-    if (pathname.includes("/(teacher)/")) loginUrl.searchParams.set("role", "teacher");
-    if (pathname.includes("/(parent)/")) loginUrl.searchParams.set("role", "parent");
+  // --- Step 3: Handle Public Routes ---
+  const publicRoutes = [
+    '/', '/login', '/signup', '/forgot-password', '/terms', '/privacy',
+    '/contact', '/help','/home', '/about', '/features','/digital-marketing', '/pricing',  '/edu-login', '/consulting', '/demo', '/demo-request'
+  ];
+
+  if (publicRoutes.includes(normalizedPath) || normalizedPath.startsWith('/signup/')) {
+    // ✅ CORE LOGIC: If a user with an active session visits a public page,
+    // they are automatically and securely logged out.
+    if (session) {
+      await supabase.auth.signOut();
+      // The response object now contains instructions to clear the auth cookies.
+      return response;
+    }
+    // If there is no session, the user is a public visitor. Allow them to proceed.
+    return response;
+  }
+
+  // --- Step 4: Handle Special Superadmin Route ---
+  // This uses a separate cookie, not the standard Supabase session.
+  if (pathname.includes('/(superadmin)/')) {
+    const superadminSession = request.cookies.get('superadmin_session');
+    if (!superadminSession) {
+      return NextResponse.redirect(new URL('/edu-login', request.url));
+    }
+    return response;
+  }
+
+  // --- Step 5: Handle All Other Protected Routes ---
+  // If we've reached this point, the route is not public and requires a valid session.
+  if (!session) {
+    const loginUrl = new URL('/home', request.url);
+    loginUrl.searchParams.set('redirect', pathname); // Save where they were going
+    // Add role context to the login URL if possible
+    if (pathname.includes('/(admin)/')) loginUrl.searchParams.set('role', 'admin');
+    if (pathname.includes('/(teacher)/')) loginUrl.searchParams.set('role', 'teacher');
+    if (pathname.includes('/(parent)/')) loginUrl.searchParams.set('role', 'parent');
+    if (pathname.includes('/(security)/')) loginUrl.searchParams.set('role', 'security');
     return NextResponse.redirect(loginUrl);
   }
 
+  // --- Step 6: Perform Role & Profile Validation for Logged-in Users ---
   let userProfile: UserProfile | null = null;
-  let profileError: Error | null = null;
-
-  // Detect expected role from path
   let expectedRole: string | null = null;
-  if (pathname.includes("/(admin)/")) expectedRole = "admin";
-  else if (pathname.includes("/(teacher)/")) expectedRole = "teacher";
-  else if (pathname.includes("/(parent)/")) expectedRole = "parent";
+
+  // Determine the role required by the URL's route group
+  if (pathname.includes('/(admin)/')) expectedRole = 'admin';
+  else if (pathname.includes('/(teacher)/')) expectedRole = 'teacher';
+  else if (pathname.includes('/(parent)/')) expectedRole = 'parent';
+  else if (pathname.includes('/(security)/')) expectedRole = 'security';
 
   if (expectedRole) {
-    if (expectedRole === "parent") {
+    if (expectedRole === 'parent') {
       const { data, error } = await supabase
-        .from("parent")
-        .select("preschool_id")
-        .eq("auth_user_id", user.id)
+        .from('parents') // Note: Make sure this table name is correct ('parents' or 'parent')
+        .select('preschool_id')
+        .eq('auth_user_id', session.user.id)
         .single();
-
-      if (error) {
-        profileError = error;
-      } else if (data) {
-        userProfile = { role: "parent", preschool_id: data.preschool_id };
+      if (error || !data) {
+        return NextResponse.redirect(new URL('/login?error=profile_not_found', request.url));
       }
-    } else {
+      userProfile = { role: 'parent', preschool_id: data.preschool_id };
+    } else { // Handle all staff roles
       const { data, error } = await supabase
-        .from("staff")
-        .select("role, preschool_id")
-        .eq("auth_user_id", user.id)
+        .from('staff')
+        .select('role, preschool_id')
+        .eq('auth_user_id', session.user.id)
         .single();
-
-      if (error) {
-        profileError = error;
-      } else if (data) {
-        userProfile = { role: data.role, preschool_id: data.preschool_id };
+      if (error || !data) {
+        return NextResponse.redirect(new URL('/login?error=profile_not_found', request.url));
       }
+      userProfile = { role: data.role, preschool_id: data.preschool_id };
     }
 
-    if (profileError || !userProfile) {
-      console.warn(
-        `[Middleware] Profile lookup failed for user ${user.id} with expected role '${expectedRole}'. Error: ${profileError?.message}`
-      );
-      return NextResponse.redirect(new URL("/login?error=profile_not_found", request.url));
-    }
-
+    // Check if the user's actual role matches the expected role for the route.
     if (userProfile.role.toLowerCase() !== expectedRole.toLowerCase()) {
-      console.warn(
-        `[Middleware] Role mismatch for user ${user.id}. Expected: ${expectedRole}, Found: ${userProfile.role}.`
-      );
-      return NextResponse.redirect(new URL("/unauthorized", request.url));
+      return NextResponse.redirect(new URL('/unauthorized', request.url));
     }
   }
 
-  // Subscription check for admin
-  if (userProfile?.role === "admin" && userProfile.preschool_id) {
-    const { data: subscription, error: subscriptionError } = await supabase
-      .from("preschool_subscriptions")
-      .select("status, trial_ends_at")
-      .eq("preschool_id", userProfile.preschool_id)
+  // --- Step 7: Perform Subscription Check for Admin Users ---
+  if (userProfile?.role === 'admin') {
+    const { data: subscription } = await supabase
+      .from('preschool_subscriptions')
+      .select('status, trial_ends_at')
+      .eq('preschool_id', userProfile.preschool_id)
       .single();
 
-    if (!subscriptionError && subscription) {
-      const isActive = ["active", "trialing"].includes(subscription.status ?? "");
-      const isTrialValid = subscription.trial_ends_at
-        ? new Date(subscription.trial_ends_at) > new Date()
-        : false;
+    const isActive = ['active', 'trialing'].includes(subscription?.status ?? '');
+    const isTrialValid = subscription?.trial_ends_at
+      ? new Date(subscription.trial_ends_at) > new Date()
+      : false;
 
-      if (!isActive && !isTrialValid && !pathname.startsWith("/subscribe")) {
-        return NextResponse.redirect(new URL("/subscribe", request.url));
-      }
+    // If the subscription is not valid and they aren't on the subscribe page, redirect them.
+    if (!isActive && !isTrialValid && !pathname.startsWith('/subscribe')) {
+      return NextResponse.redirect(new URL('/subscribe', request.url));
     }
   }
 
+  // If all checks pass, allow the user to proceed to their requested page.
   return response;
 }
 
+// Configuration for which paths the middleware should run on.
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|logo.png|.*\\.svg|.*\\.png|.*\\.jpg|.*\\.jpeg|.*\\.webp|.*\\.ttf|.*\\.woff2?).*)',
+    /*
+     * Match all request paths except for the ones starting with:
+     * - api (API routes)
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico (favicon file)
+     * - any files with extensions (e.g., .svg, .png)
+     */
+    '/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)',
   ],
 };

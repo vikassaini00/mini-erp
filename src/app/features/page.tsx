@@ -44,7 +44,7 @@ export default function FeaturesPage() {
               variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7 }}}}
               className="max-w-xl mx-auto lg:mx-0 text-muted-foreground text-lg md:text-xl"
             >
-              Early Explorer is the all-in-one platform that simplifies your administration, streamlines communication, and provides invaluable insights, so you can focus on what truly matters.
+              EduRachana is the all-in-one platform that simplifies your administration, streamlines communication, and provides invaluable insights, so you can focus on what truly matters.
             </motion.p>
             <motion.div
               variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, delay: 0.2 }}}}
@@ -62,7 +62,7 @@ export default function FeaturesPage() {
           >
             <Image
               src="/banner.png" // IMPORTANT: Create a placeholder image
-              alt="Early Explorer Dashboard Mockup"
+              alt="EduRachana Dashboard Mockup"
               width={1200}
               height={780}
               className="rounded-lg shadow-2xl -rotate-2 hover:rotate-0 transition-transform duration-500"
@@ -79,7 +79,7 @@ export default function FeaturesPage() {
       <section className="w-full py-16 md:py-24 bg-muted/30 dark:bg-gray-900/70">
         <div className="container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold">Why Preschools Love Early Explorer</h2>
+            <h2 className="text-3xl md:text-4xl font-bold">Why Preschools Love EduRachana</h2>
             <p className="max-w-2xl mx-auto mt-4 text-muted-foreground">
               We focus on solving your biggest challenges, so you can build a thriving learning environment.
             </p>
@@ -98,7 +98,7 @@ export default function FeaturesPage() {
          <div className="container max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
              <Image src="/placeholder-avatar.jpg" alt="Admin Avatar" width={80} height={80} className="mx-auto rounded-full mb-4" />
              <p className="text-xl md:text-2xl font-light italic text-gray-700 dark:text-gray-300">
-                 “Early Explorer has been a game-changer. Our parent communication has never been better, and the financial dashboard has given us the clarity we needed to grow. It feels like we have a superpower.”
+                 “EduRachana has been a game-changer. Our parent communication has never been better, and the financial dashboard has given us the clarity we needed to grow. It feels like we have a superpower.”
              </p>
              <footer className="mt-6">
                  <div className="font-semibold text-gray-900 dark:text-white">Priya Sharma</div>
@@ -112,7 +112,7 @@ export default function FeaturesPage() {
         <div className="container max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">Ready to Simplify Your School Management?</h2>
           <p className="max-w-2xl mx-auto text-blue-100 mb-8">
-            Join hundreds of modern preschools who have chosen Early Explorer to streamline their operations and build stronger community bonds.
+            Join hundreds of modern preschools who have chosen EduRachana to streamline their operations and build stronger community bonds.
           </p>
           <Button size="lg" variant="secondary" className="bg-white text-blue-600 hover:bg-blue-50">
             Request a Personalized Demo

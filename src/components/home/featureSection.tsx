@@ -73,7 +73,7 @@ export function FeatureSection() {
             viewport={{ once: true }}
             className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl"
           >
-            Everything Your Playschool Needs to Thrive
+            Everything Your School Needs to Thrive
           </motion.h2>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -83,7 +83,7 @@ export function FeatureSection() {
             className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed"
           >
             From simplifying administrative tasks to enhancing parent engagement,
-            Early Explorer has you covered.
+            EduRachana has you covered.
           </motion.p>
         </div>
 

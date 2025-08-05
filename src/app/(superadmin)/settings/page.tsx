@@ -27,7 +27,7 @@ async function fetchPlatformSettings(): Promise<PlatformSettingItem[]> {
 
   // Dummy Data
   return [
-    { setting_id: "ps_1", setting_key: "site_name", setting_value: "Early Explorer ERP", description: "The public name of the platform.", value_type: "string", is_editable_by_superadmin: true },
+    { setting_id: "ps_1", setting_key: "site_name", setting_value: "EduRachana ERP", description: "The public name of the platform.", value_type: "string", is_editable_by_superadmin: true },
     { setting_id: "ps_2", setting_key: "maintenance_mode", setting_value: "false", description: "Put the entire platform into maintenance mode.", value_type: "boolean", is_editable_by_superadmin: true },
     { setting_id: "ps_3", setting_key: "default_trial_duration_days", setting_value: "14", description: "Default trial length for new preschools (in days).", value_type: "number", is_editable_by_superadmin: true },
     { setting_id: "ps_4", setting_key: "support_email", setting_value: "support@earlyexplorer.com", description: "Public facing support email address.", value_type: "string", is_editable_by_superadmin: true },

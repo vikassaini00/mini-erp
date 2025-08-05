@@ -9,7 +9,7 @@ export async function getPaymentReceiptById(id: string): Promise<ReceiptPayment 
   
   // ✅ THE FIX: Call the NEW function name 'get_payment_receipt_data'.
   const { data, error } = await supabase
-    .rpc('get_payment_receipt_data', { p_id: id })
+    .rpc('get_payment_receipt_data_1', { p_id: id })
     .single();
 
   if (error) {

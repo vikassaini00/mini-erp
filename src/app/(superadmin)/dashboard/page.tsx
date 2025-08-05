@@ -5,7 +5,7 @@ import SuperAdminDashboardClientPage from "./client";
 import { fetchSuperAdminDashboardData } from "@/lib/actions/superadmin";
 
 export const metadata = {
-  title: "Super Admin Dashboard | Early Explorer",
+  title: "Super Admin Dashboard | EduRachana",
 };
 
 export default async function SuperAdminDashboardPage() {

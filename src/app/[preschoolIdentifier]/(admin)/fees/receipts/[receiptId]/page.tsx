@@ -1,13 +1,10 @@
-// File: src/app/[preschoolIdentifier]/(admin)/fees/receipts/[receiptId]/page.tsx
-
 import { notFound } from "next/navigation";
 import { getPaymentReceiptById } from "@/lib/actions/fees/payments/fetch-receipt";
 import ReceiptPageClient from "./client"; // Your client component
 
 export default async function ReceiptPage({ params }: { params: Promise<{ preschoolIdentifier: string; receiptId: string }> }) {
-  const { preschoolIdentifier, receiptId } = await  params;
+  const { preschoolIdentifier, receiptId } = await params;
 
-  // Initial log to confirm the page is loading with the correct ID
   console.log(`\n--- [Receipt Page Server] ---`);
   console.log(`[SERVER LOG] 1. Page loading for receiptId: "${receiptId}"`);
 
@@ -17,26 +14,28 @@ export default async function ReceiptPage({ params }: { params: Promise<{ presch
   }
 
   try {
+    // Fetch the complete payment object, which should include nested preschool details.
     const payment = await getPaymentReceiptById(receiptId);
 
-    // ✅ THE CRITICAL DEBUG LOG IS HERE:
-    // This will print the full, raw JSON object returned by the server action to your terminal.
     console.log("[SERVER LOG] 2. Raw data received from getPaymentReceiptById action:");
-    console.log(JSON.stringify(payment, null, 2)); // Using JSON.stringify for clean, readable output
+    console.log(JSON.stringify(payment, null, 2));
 
-    if (!payment) {
-      console.error(`[SERVER LOG] 3. RESULT: Fetch failed. getPaymentReceiptById returned null.`);
+    // The preschool details are nested inside the payment object.
+    // If either the payment or its nested preschool data is missing, we can't render.
+    if (!payment || !payment.preschool) {
+      console.error(`[SERVER LOG] 3. RESULT: Fetch failed. Payment data or nested preschool data is null.`);
       notFound();
     }
 
     console.log(`[SERVER LOG] 3. RESULT: Fetch successful. Passing data to Client Component.`);
     
-    // As a safeguard against serialization issues, we sanitize the object before passing it.
-    const serializablePayment = JSON.parse(JSON.stringify(payment));
+    // Extract the nested preschool object to pass as a separate, clean prop.
+    const preschoolDetails = payment.preschool;
 
     return (
         <ReceiptPageClient 
-            payment={serializablePayment} 
+            payment={JSON.parse(JSON.stringify(payment))} 
+            preschool={JSON.parse(JSON.stringify(preschoolDetails))}
             preschoolIdentifier={preschoolIdentifier} 
         />
     );

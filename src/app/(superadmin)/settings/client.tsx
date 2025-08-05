@@ -161,7 +161,7 @@ export default function PlatformSettingsClientPage({
         <div>
           <h1 className="text-2xl font-semibold md:text-3xl">Platform Settings</h1>
           <p className="text-muted-foreground">
-            Configure global settings for the Early Explorer platform.
+            Configure global settings for the EduRachana platform.
           </p>
         </div>
       </div>

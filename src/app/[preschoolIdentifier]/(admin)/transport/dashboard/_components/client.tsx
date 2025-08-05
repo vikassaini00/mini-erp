@@ -22,8 +22,20 @@ export function TransportDashboardClient({ data, preschoolIdentifier }: Transpor
         <div className="space-y-6">
             {/* Row 1: KPI Cards (This section is correct) */}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-                <StatCard title="Enrolled Students" value={formatNumber(stats.total_students_enrolled)} icon={<Users />} />
-                <StatCard title="Active Vehicles" value={formatNumber(stats.total_active_vehicles)} icon={<Bus />} />
+                <ActionableStatCard 
+                    title="Enrolled Students" 
+                    value={formatNumber(stats.total_students_enrolled)} 
+                    actionLabel="Students List"
+                    actionHref={`/${preschoolIdentifier}/transport/roster`}
+                    icon={<Users />} 
+                />
+                <ActionableStatCard 
+                    title="Active Vehicles" 
+                    value={formatNumber(stats.total_active_vehicles)} 
+                    actionLabel="Vehicle List" 
+                    actionHref={`/${preschoolIdentifier}/transport/vehicles`}
+                    icon={<Bus />} 
+                />
                 <ActionableStatCard 
                     title="Pending Requests" 
                     value={formatNumber(stats.pending_requests_count)} 

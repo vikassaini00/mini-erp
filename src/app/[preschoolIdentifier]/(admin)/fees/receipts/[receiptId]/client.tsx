@@ -8,20 +8,33 @@ import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import type { ReceiptPayment } from "@/lib/types/feeTypes";
 
+// Type definition for the preschool details we expect to receive as a prop.
+// This should match the shape of the data from your server action.
+interface PreschoolDetails {
+  id: string;
+  name: string;
+  address: string | null;
+  logo_url: string | null;
+}
+
+// Updated props for the client component.
 interface ReceiptPageClientProps {
   payment: ReceiptPayment | null;
+  preschool: PreschoolDetails | null;
   preschoolIdentifier: string;
 }
 
 export default function ReceiptPageClient({
   payment,
+  preschool,
   preschoolIdentifier,
 }: ReceiptPageClientProps) {
-  if (!payment) {
+  
+  if (!payment || !preschool) {
     return (
       <main className="max-w-xl mx-auto mt-8 px-4 text-center">
-        <h1 className="text-xl font-bold mb-4">Receipt Not Found</h1>
-        <p className="text-muted-foreground mb-4">The payment record could not be found.</p>
+        <h1 className="text-xl font-bold mb-4">Receipt Data Not Found</h1>
+        <p className="text-muted-foreground mb-4">The payment record or school details could not be loaded.</p>
         <Link href={`/${preschoolIdentifier}/fees/payments`} className="inline-flex items-center text-sm text-blue-600 hover:underline">
           <ArrowLeft className="w-4 h-4 mr-1" />
           Go Back to Payment History
@@ -45,7 +58,7 @@ export default function ReceiptPageClient({
   const className = student?.class_name || "Unassigned";
   const recordedBy = `${staff?.first_name || ""} ${staff?.last_name || ""}`.trim() || "System";
 
-  const handleDownload = async () => { /* ... download logic ... */ };
+  const handleDownload = () => window.print();
 
   return (
     <main className="max-w-xl mx-auto mt-8 px-4">
@@ -59,11 +72,26 @@ export default function ReceiptPageClient({
       </div>
 
       <div id="receipt-to-download" className="p-6 border rounded shadow bg-white text-sm">
+        {/* DYNAMIC HEADER: This section now uses the 'preschool' prop */}
         <div className="text-center mb-6">
-          <Image src="/logo1.png" alt="Preschool Logo" width={120} height={64} className="mx-auto mb-2"/>
-          <h2 className="text-lg font-bold">Little Explorers Preschool</h2>
-          <p>123 Rainbow Street, Happy Town, NY 10001</p>
+          {preschool.logo_url ? (
+            <Image 
+              src={preschool.logo_url} 
+              alt={`${preschool.name} Logo`} 
+              width={120} 
+              height={64} 
+              className="mx-auto mb-2 object-contain h-16"
+              priority 
+            />
+          ) : (
+            <div className="h-16 flex items-center justify-center font-bold text-xl">
+              {preschool.name}
+            </div>
+          )}
+          <h2 className="text-lg font-bold">{preschool.name}</h2>
+          {preschool.address && <p className="text-xs text-gray-500">{preschool.address}</p>}
         </div>
+        
         <hr className="my-4" />
         <h1 className="text-xl font-bold text-center mb-4">Fee Payment Receipt</h1>
         
