@@ -1,10 +1,8 @@
 import type { Config } from "tailwindcss";
 import { fontFamily } from "tailwindcss/defaultTheme";
-import * as allColors from "tailwindcss/colors";
 import tailwindcssAnimate from "tailwindcss-animate";
 import tailwindcssForms from "@tailwindcss/forms";
 import tailwindcssAspectRatio from "@tailwindcss/aspect-ratio";
-const { ...colors } = allColors;
 
 const config: Config = {
   darkMode: ["class"],
@@ -15,17 +13,24 @@ const config: Config = {
     "./node_modules/@tremor/react/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
+    // ✅ THIS IS THE UPDATED CONTAINER CONFIGURATION
     container: {
       center: true,
-      padding: "2rem",
+      padding: {
+        DEFAULT: '1rem', // Default padding (for mobile)
+        sm: '2rem',      // Padding from the 'sm' breakpoint and up
+      },
       screens: {
-        "2xl": "1400px",
+        sm: '640px',
+        md: '768px',
+        lg: '1024px',
+        xl: '1280px',
+        '2xl': '1400px', // Keeping your preferred max-width for large screens
       },
     },
     extend: {
+      // All your other theme extensions are preserved
       colors: {
-        ...colors, // Only valid colors now
-
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

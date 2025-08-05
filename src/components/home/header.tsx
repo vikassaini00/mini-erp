@@ -28,7 +28,7 @@ export default function Header() {
     >
       <div className="container flex h-16 items-center justify-between max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Logo */}
-        <Link href="/home" className="flex items-center space-x-2">
+        <Link href="/" className="flex items-center space-x-2">
           <Image
             src="/logo.png"
             alt="EduRachana Logo"
