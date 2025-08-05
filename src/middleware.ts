@@ -64,7 +64,7 @@ export async function middleware(request: NextRequest) {
   // --- Step 5: Handle All Other Protected Routes ---
   // If we've reached this point, the route is not public and requires a valid session.
   if (!session) {
-    const loginUrl = new URL('/home', request.url);
+    const loginUrl = new URL('/', request.url);
     loginUrl.searchParams.set('redirect', pathname); // Save where they were going
     // Add role context to the login URL if possible
     if (pathname.includes('/(admin)/')) loginUrl.searchParams.set('role', 'admin');

@@ -1,51 +1,41 @@
 "use client";
 
 import { motion } from "framer-motion";
-import {
-  Users,
-  Zap,
-  DollarSign,
-  BookOpen,
-  Sun,
-  ShieldCheck,
+import Link from 'next/link';
+import { 
+  Laptop,       // Represents the ERP/SaaS product
+  Megaphone,    // Represents Digital Marketing
+  Briefcase,    // Represents Professional Consulting
+  ArrowRight,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
-const features = [
+// ✅ STEP 1: Define the data for your three core services
+const coreServices = [
   {
-    icon: Users,
-    title: "Admissions & Student Records",
+    icon: Laptop,
+    title: "School ERP Platform",
     description:
-      "Manage inquiries, applications, and student profiles, including APAAR ID integration and detailed records.",
+      "A comprehensive, cloud-based ERP to automate admissions, billing, communication, and daily operations, giving you a complete 360° view of your institution.",
+    link: "/features", // Link to your detailed ERP features page
+    cta: "Explore ERP Features",
   },
   {
-    icon: Zap,
-    title: "Seamless Communication",
+    icon: Megaphone,
+    title: "Digital Marketing",
     description:
-      "Keep parents engaged with announcements, two-way messaging, and daily activity logs.",
+      "Boost your school's online presence and drive admissions with our expert SEO, social media, and targeted advertising strategies for the education sector.",
+    link: "/digital-marketing", // Link to your Digital Marketing page
+    cta: "View Digital Services",
   },
   {
-    icon: DollarSign,
-    title: "Automated Billing",
+    icon: Briefcase,
+    title: "Education Consulting",
     description:
-      "Simplify fee structures, automate dues, apply late fees, and track payments effortlessly.",
-  },
-  {
-    icon: BookOpen,
-    title: "Activity & Learning Hub",
-    description:
-      "Plan curriculum, share daily activities, and track developmental milestones for each child.",
-  },
-  {
-    icon: Sun,
-    title: "Health & Nutrition",
-    description:
-      "Maintain health records, manage allergies and dietary needs, and plan weekly nutritious meal schedules.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Secure & Scalable SaaS",
-    description:
-      "A reliable cloud-based platform with robust security, role-based access, and dedicated support.",
+      "Leverage our strategic guidance for school startups, operational growth, and implementing modern educational frameworks like NEP 2020.",
+    link: "/consulting", // Link to your Consulting page
+    cta: "Learn About Consulting",
   },
 ];
 
@@ -53,7 +43,7 @@ export function FeatureSection() {
   return (
     <section
       id="features"
-      className="w-full py-16 md:py-24 lg:py-32 bg-background"
+      className="w-full py-16 md:py-24 lg:py-32 bg-white dark:bg-black/20"
     >
       <div className="container px-4 md:px-6 max-w-6xl mx-auto">
         <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
@@ -62,9 +52,8 @@ export function FeatureSection() {
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             viewport={{ once: true }}
-            className="inline-block rounded-lg bg-primary/10 px-3 py-1 text-sm font-medium text-primary"
           >
-            Powerful Features
+            <Badge>Our Core Services</Badge>
           </motion.div>
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
@@ -73,7 +62,7 @@ export function FeatureSection() {
             viewport={{ once: true }}
             className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl"
           >
-            Everything Your School Needs to Thrive
+            An End-to-End Partner for School Growth
           </motion.h2>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -82,28 +71,40 @@ export function FeatureSection() {
             viewport={{ once: true }}
             className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed"
           >
-            From simplifying administrative tasks to enhancing parent engagement,
-            EduRachana has you covered.
+            We provide the software, strategy, and services you need to not only manage your school, but to make it thrive in a competitive world.
           </motion.p>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 md:gap-8">
-          {features.map(({ icon: Icon, title, description }, index) => (
+        {/* ✅ STEP 2: Update the grid to display the three core services */}
+        <div className="grid gap-6 sm:grid-cols-1 lg:grid-cols-3 md:gap-8">
+          {coreServices.map((service, index) => (
             <motion.div
-              key={title}
+              key={service.title}
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 * index, duration: 0.5 }}
               viewport={{ once: true }}
-              className="flex flex-col items-start p-6 rounded-xl border bg-card shadow-sm transition-all duration-300 hover:ring-1 hover:ring-[hsl(var(--primary)/0.5)] hover:shadow-[0_0_8px_hsl(var(--primary)/0.4)]"
+              // ✅ Make the entire card a flex container to push the button to the bottom
+              className="flex flex-col p-6 rounded-xl border bg-card shadow-sm transition-all duration-300 hover:border-primary/50 hover:shadow-lg"
             >
-              <div className="p-3 rounded-md bg-primary/10 text-primary mb-4 inline-flex">
-                <Icon className="h-7 w-7" />
+              <div className="flex-grow"> {/* This div takes up all available space */}
+                <div className="p-3 rounded-md bg-primary/10 text-primary mb-4 inline-flex">
+                  <service.icon className="h-7 w-7" />
+                </div>
+                <h3 className="text-xl font-semibold mb-2">{service.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {service.description}
+                </p>
               </div>
-              <h3 className="text-xl font-semibold mb-2">{title}</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                {description}
-              </p>
+
+              {/* ✅ STEP 3: Add a call-to-action button at the bottom of the card */}
+              <div className="mt-6">
+                <Button asChild variant="ghost" className="text-primary hover:text-primary">
+                  <Link href={service.link}>
+                    {service.cta} <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
             </motion.div>
           ))}
         </div>

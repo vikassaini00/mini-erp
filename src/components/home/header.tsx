@@ -40,7 +40,7 @@ export default function Header() {
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center space-x-4">
-          <NavLink href="/home">Home</NavLink>
+          <NavLink href="/">Home</NavLink>
           <NavLink href="/contact">Contact Us</NavLink>
           <NavLink href="/digital-marketing">Digital Marketing</NavLink>
           <NavLink href="/consulting">Business Consulting</NavLink>

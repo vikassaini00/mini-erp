@@ -70,7 +70,7 @@ export default function Footer() {
           <div>
             <h4 className="text-foreground font-semibold mb-4">Navigate</h4>
             <ul className="space-y-3">
-              <FooterLink href="/home">Home</FooterLink>
+              <FooterLink href="/">Home</FooterLink>
               <FooterLink href="/features">Features</FooterLink>
               <FooterLink href="/contact">Contact Us</FooterLink>
             </ul>

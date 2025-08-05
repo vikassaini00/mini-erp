@@ -21,7 +21,7 @@ export function LogoutButton() {
       // Force a full refresh of the page to clear any cached user data
       // and redirect to the login page.
       router.refresh();
-      router.push("/home");
+      router.push("/");
     });
   };
 
