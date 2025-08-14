@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import React, { useState, useActionState, useEffect, useRef } from "react";
 import ReCAPTCHA from "react-google-recaptcha";
@@ -20,23 +20,46 @@ export type StaffRole = "admin" | "principal" | "accountant" | "security" | "tea
 export default function LoginPopover() {
   const initialState: LoginFormState = { message: "", success: false };
   const [state, formAction] = useActionState(login, initialState);
-  const recaptchaRef = useRef<ReCAPTCHA>(null); // Ref to access the reCAPTCHA component
+  const recaptchaRef = useRef<ReCAPTCHA>(null);
 
   const [userType, setUserType] = useState<UserType>("parent");
   const [selectedStaffRole, setSelectedStaffRole] = useState<StaffRole>("admin");
   const [isOpen, setIsOpen] = useState(false);
 
+  // Log when the component first mounts
   useEffect(() => {
+    console.log('[LoginPopover] Component has mounted.');
+  }, []);
+
+  // Log whenever the state from the server action changes
+  useEffect(() => {
+    console.log('[LoginPopover] Server action state changed:', state);
     if (state.message && !state.success) {
+      console.log(`[LoginPopover] Login failed with message: "${state.message}". Showing error toast.`);
       toast.error("Login Failed", { description: state.message });
       // Reset the reCAPTCHA on a failed login attempt
       recaptchaRef.current?.reset();
+      console.log('[LoginPopover] ReCAPTCHA has been reset.');
     }
-    // Success is handled by the server-side redirect, but we can close the popover
+    // Success is handled by the server-side redirect, but this is a good place to log
     if (state.success) {
+      console.log('[LoginPopover] Login successful. Closing popover.');
       setIsOpen(false);
     }
   }, [state]);
+  
+  // Log when the user type or role changes
+  useEffect(() => {
+    console.log(`[LoginPopover] User type changed to: ${userType}`);
+    if (userType === 'school') {
+      console.log(`[LoginPopover] Staff role is: ${selectedStaffRole}`);
+    }
+  }, [userType, selectedStaffRole]);
+
+  // Log popover open/close state
+  useEffect(() => {
+    console.log(`[LoginPopover] Popover is now ${isOpen ? 'OPEN' : 'CLOSED'}.`);
+  }, [isOpen]);
 
   const cardTitle = userType === "parent" ? "Parent Login" : "School Login";
   const cardDescription = "Sign in to access your dashboard.";
@@ -54,16 +77,18 @@ export default function LoginPopover() {
             <Button variant="ghost" size="icon" className="absolute top-3 right-3 h-7 w-7 rounded-full" onClick={() => setIsOpen(false)}><X className="h-4 w-4" /></Button>
           </CardHeader>
           <CardContent>
-            {/* The form action is now a function that intercepts the submission */}
+            {/* The form's `action` prop is a function that intercepts the submission */}
             <form 
               action={(formData) => {
+                console.log('[LoginPopover] Form submitted. Intercepting to add reCAPTCHA token.');
                 const token = recaptchaRef.current?.getValue();
+                
                 if (token) {
-                  // If we have a token, add it to the form data and proceed
+                  console.log('[LoginPopover] ReCAPTCHA token found. Adding to formData and calling server action.');
                   formData.set("recaptchaToken", token);
                   formAction(formData);
                 } else {
-                  // If no token, show an error and don't submit
+                  console.error('[LoginPopover] ReCAPTCHA token MISSING. Aborting submission.');
                   toast.error("Please complete the reCAPTCHA challenge.");
                 }
               }}
@@ -74,6 +99,7 @@ export default function LoginPopover() {
               {userType === "school" && (
                 <SchoolRoleSelector selectedRole={selectedStaffRole} setSelectedRole={setSelectedStaffRole} />
               )}
+              {/* This hidden input correctly has a `name` and `value` attribute */}
               {userType === "parent" && (
                 <input type="hidden" name="role" value="parent" />
               )}
@@ -85,7 +111,6 @@ export default function LoginPopover() {
                 </div>
               )}
 
-              {/* Pass the ref down to the LoginForm component */}
               <LoginForm recaptchaRef={recaptchaRef} />
             </form>
           </CardContent>
