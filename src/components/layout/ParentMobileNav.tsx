@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Home, HeartPulse, Receipt, Utensils, MessageCircle, BookUser, Clock, Circle, WatchIcon, ShieldCheck
+  Home, HeartPulse, Receipt, Utensils, MessageCircle, BookUser, Clock, Circle, WatchIcon, ShieldCheck, Bell,
 } from "lucide-react";
 import { ParentNavLink } from "@/components/layout/ParentNavLink";
 
@@ -12,7 +12,7 @@ import { ParentNavLink } from "@/components/layout/ParentNavLink";
 
 // The `iconMap` defines which Lucide icons are available for use in the nav.
 const iconMap = {
-  Home, HeartPulse, Receipt, Utensils, MessageCircle, BookUser, Clock, Circle, WatchIcon, ShieldCheck
+  Home, HeartPulse, Receipt, Utensils, MessageCircle, BookUser, Clock, Circle, WatchIcon, Bell, ShieldCheck
 } as const;
 
 // ✅ FIX 1: The `IconName` type is created from the keys of the map above.

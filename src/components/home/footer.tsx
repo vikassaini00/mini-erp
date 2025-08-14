@@ -71,6 +71,7 @@ export default function Footer() {
             <h4 className="text-foreground font-semibold mb-4">Navigate</h4>
             <ul className="space-y-3">
               <FooterLink href="/">Home</FooterLink>
+              <FooterLink href="/about-us">About Us</FooterLink>
               <FooterLink href="/features">Features</FooterLink>
               <FooterLink href="/contact">Contact Us</FooterLink>
             </ul>
@@ -82,6 +83,7 @@ export default function Footer() {
             <ul className="space-y-3">
               <FooterLink href="/digital-marketing" icon={Megaphone}>Digital Marketing</FooterLink>
               <FooterLink href="/consulting" icon={Briefcase}>Education Consulting</FooterLink>
+              <FooterLink href="/erp-features" icon={Briefcase}>Erp Solutions</FooterLink>
             </ul>
           </div>
 

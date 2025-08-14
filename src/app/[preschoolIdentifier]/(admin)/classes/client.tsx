@@ -62,7 +62,7 @@ export default function ManageClassesClientPage({ preschoolId, initialClasses, a
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-
+  const getSafeSearchParams = () => searchParams ?? new URLSearchParams();
   const [classList, setClassList] = useState<ClassListItem[]>(initialClasses);
   const [searchTerm, setSearchTerm] = useState(currentFilters.query || '');
   const [selectedAcademicYear, setSelectedAcademicYear] = useState(currentFilters.academicYearId || 'all');
@@ -73,7 +73,7 @@ export default function ManageClassesClientPage({ preschoolId, initialClasses, a
   }, [initialClasses]);
 
   const applyFilters = useCallback(() => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(getSafeSearchParams().toString());
     if (searchTerm.trim()) params.set('query', searchTerm.trim()); else params.delete('query');
     if (selectedAcademicYear && selectedAcademicYear !== 'all') params.set('academicYearId', selectedAcademicYear); else params.delete('academicYearId');
     params.set('page', '1');
@@ -83,12 +83,14 @@ export default function ManageClassesClientPage({ preschoolId, initialClasses, a
   const debouncedApplyFilters = useMemo(() => debounce(applyFilters, 500), [applyFilters]);
 
   useEffect(() => {
-    const currentQueryAY = searchParams.get('academicYearId') || 'all';
+    const currentQueryAY = getSafeSearchParams().get("academicYearId") || "all";
     if (selectedAcademicYear !== currentQueryAY) {
-        if(searchParams.has('academicYearId') || selectedAcademicYear !== 'all') {
-            applyFilters();
-        }
+      const hasAYParam = getSafeSearchParams().has("academicYearId");
+      if (hasAYParam || selectedAcademicYear !== "all") {
+        applyFilters();
+      }
     }
+
   }, [selectedAcademicYear, searchParams, applyFilters]);
 
 
@@ -104,7 +106,7 @@ export default function ManageClassesClientPage({ preschoolId, initialClasses, a
   const clearFilters = () => {
     setSearchTerm('');
     setSelectedAcademicYear('all');
-    router.push(pathname, { scroll: false });
+    router.push(pathname ?? "/", { scroll: false });
   };
 
   const hasActiveFilters = searchTerm || (selectedAcademicYear && selectedAcademicYear !== 'all');

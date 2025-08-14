@@ -1,6 +1,5 @@
 "use server";
 
-import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 /**
  * Get staff profile by Supabase auth user ID.
@@ -9,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 
 
 export async function getStaffProfileByAuthUserId(userId: string) {
+  const supabaseAdmin = await createClient();
   const { data, error } = await supabaseAdmin
     .from("staff")
     .select("*")

@@ -3,8 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {FileText } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -119,6 +119,7 @@ export function StudentTable({
                       <DropdownMenuItem asChild><Link href={`/${preschoolId}/students/${student.student_id}/profile`}><UserCircle className="mr-2 h-4 w-4"/> View/Edit Profile</Link></DropdownMenuItem>
                       <DropdownMenuItem asChild><Link href={`/${preschoolId}/students/${student.student_id}/transportation`}><Bus className="mr-2 h-4 w-4"/> Manage Transport</Link></DropdownMenuItem>
                       <DropdownMenuItem asChild><Link href={`/${preschoolId}/students/${student.student_id}/fees`}><DollarSign className="mr-2 h-4 w-4"/> Manage Fees</Link></DropdownMenuItem>
+                      <DropdownMenuItem asChild><Link href={`/${preschoolId}/students/${student.student_id}/hpc`}><FileText className="mr-2 h-4 w-4" />Manage HPC</Link></DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>

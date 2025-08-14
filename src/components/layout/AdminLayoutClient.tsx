@@ -5,10 +5,11 @@ import { cn } from "@/lib/utils";
 import { AdminSidebar } from "@/components/admin/layout/AdminSidebar";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { AdminMobileNav } from "@/components/layout/AdminMobileNav";
-// ✅ REMOVED: TopBar is no longer imported as it's not needed.
+
+// ✅ 1. Import the UserAlert type
+import type { UserAlert } from "@/lib/types/alertTypes";
 
 // --- Type Definitions ---
-// These types correctly match what `getSharedLayoutData` returns.
 type SimplePreschool = {
   id: string;
   name: string;
@@ -23,13 +24,14 @@ type SimpleUser = {
   profileImageUrl?: string | null;
 };
 
-// ✅ FIX #1: The `holidayMessage` property is removed from the props interface.
+// ✅ 2. Update the props interface to use alerts
 interface AdminLayoutClientProps {
   children: React.ReactNode;
   preschool: SimplePreschool;
   adminUser: SimpleUser;
   preschoolIdentifier: string;
-  initialUnreadCount: number;
+  initialAlerts: UserAlert[]; // Replaced initialUnreadCount
+  userId: string | undefined;    // Added userId
 }
 
 export function AdminLayoutClient({
@@ -37,8 +39,9 @@ export function AdminLayoutClient({
   preschool,
   adminUser,
   preschoolIdentifier,
-  initialUnreadCount,
-   // ✅ FIX #2: The `holidayMessage` prop is no longer received.
+  // ✅ Receive the new props
+  initialAlerts,
+  userId,
 }: AdminLayoutClientProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -59,26 +62,26 @@ export function AdminLayoutClient({
         displayName={displayName}
         isCollapsed={isCollapsed}
         onToggleAction={toggleSidebar}
-        
         className="hidden md:flex fixed inset-y-0 left-0 z-50"
       />
       <div
         className={cn(
           "flex flex-col flex-1 min-h-screen transition-all duration-300 ease-in-out",
-          "md:ml-[80px]", // Collapsed state width
-          !isCollapsed && "md:ml-[280px]" // Expanded state width
+          "md:ml-[80px]",
+          !isCollapsed && "md:ml-[280px]"
         )}
       >
+        {/* ✅ 3. Pass the new alert props down to the DashboardHeader */}
         <DashboardHeader
           user={adminUser}
           preschoolIdentifier={preschoolIdentifier}
           preschoolName={preschoolName}
           mobileNav={MobileNav}
-          initialUnreadCount={initialUnreadCount}
+          initialAlerts={initialAlerts}
+          userId={userId}
         />
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">
           <div className="mx-auto w-full max-w-7xl space-y-6">
-            {/* ✅ FIX #3: The <TopBar /> component has been completely removed. */}
             {children}
           </div>
         </main>

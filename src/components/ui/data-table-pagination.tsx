@@ -20,11 +20,12 @@ export function DataTablePagination({ pageCount }: DataTablePaginationProps) {
   const searchParams = useSearchParams();
 
   // Get the current page from the URL, default to 1
-  const currentPage = Number(searchParams.get("page")) || 1;
+  const safeSearchParams = searchParams ?? new URLSearchParams();
+  const currentPage = Number(safeSearchParams.get("page")) || 1;
 
   // Function to create the new URL and navigate
   const goToPage = (pageNumber: number) => {
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(safeSearchParams.toString());
     params.set("page", String(pageNumber));
     router.replace(`${pathname}?${params.toString()}`);
   };

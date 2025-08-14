@@ -20,7 +20,8 @@ const formatBreadcrumbSegment = (segment: string) => {
 export default function Breadcrumbs() {
   const pathname = usePathname();
   // Segments will be like: ['sunshine-school', 'admin', 'students', 'student-123', 'edit']
-  const segments = pathname.split('/').filter(Boolean); 
+  const safePathname = pathname ?? "/";
+  const segments = safePathname.split("/").filter(Boolean);
 
   // Don't show breadcrumbs on the dashboard itself or at the root of the admin section
   if (segments.length <= 2) {

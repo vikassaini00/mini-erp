@@ -1,11 +1,12 @@
-export const dynamic = "force-dynamic"; // prevents build-time Supabase errors
 
+
+export const dynamic = "force-dynamic"; // prevents build-time Supabase errors
 import ManageFeeStructuresClientPage from "./client";
 import type { FeeStructureListItem } from "./client";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Manage Fee Structures",
@@ -16,8 +17,8 @@ async function getFeeStructuresPageData(
   preschoolId: string
 ): Promise<{ initialStructures: FeeStructureListItem[]; totalCount: number }> {
   console.log("🔍 [getFeeStructuresPageData] Called with preschoolId:", preschoolId);
-
-  const { data, error, count } = await supabaseAdmin
+  const supabase = await createClient();
+  const { data, error, count } = await supabase
     .from("fee_structures")
     .select(
       `

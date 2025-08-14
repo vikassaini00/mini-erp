@@ -23,7 +23,8 @@ export function ParentNavLink({
 }: ParentNavLinkProps) {
   const pathname = usePathname();
   // More robust active check for nested routes
-  const isActive = pathname === href || (href !== '/' && pathname.startsWith(href + '/'));
+  const safePathname = pathname ?? "/";
+  const isActive = safePathname === href || (href !== "/" && safePathname.startsWith(href + "/"));
 
   return (
     <Link

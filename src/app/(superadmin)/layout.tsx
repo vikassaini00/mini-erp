@@ -1,5 +1,5 @@
-// src/app/layout.tsx
 import Link from "next/link";
+// ✅ Removed `redirect` as layouts should not handle redirection. That's the middleware's job.
 import {
   Home,
   Users,
@@ -7,9 +7,8 @@ import {
   CreditCard,
   Settings,
   ListChecks,
-  LogOut,
   UserCircle,
-  Menu as MenuIcon, // Renamed to avoid conflict with Shadcn Menu
+  Menu as MenuIcon,
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,18 +22,21 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ModeToggle } from "@/components/theme-toggle"; // Assuming you have this
+import { ModeToggle } from "@/components/theme-toggle";
 
-// In a real app, this would come from your auth system
-// import { getCurrentSuperAdminUser, logoutSuperAdmin } from "@/lib/auth/superadmin-auth"; // Example auth functions
+// Import the correct, working auth helpers
+import { getCurrentSuperAdmin } from "@/lib/auth/superadminAuth";
+import { SuperAdminLogoutButton } from "@/components/auth/SuperAdminLogoutButton";
+import { SessionError } from "./_components/SessionError";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
   { href: "/preschool", label: "Tenants (Preschools)", icon: Building },
   { href: "/plans", label: "Subscription Plans", icon: CreditCard },
-  { href: "/users", label: "Platform Users", icon: Users }, // Super admin users
+  { href: "/users", label: "Platform Users", icon: Users },
   { href: "/settings", label: "Platform Settings", icon: Settings },
   { href: "/audit-logs", label: "Audit Logs", icon: ListChecks },
+  { href: "/leads", label: "Leads", icon: ListChecks },
 ];
 
 export default async function SuperAdminLayout({
@@ -42,17 +44,22 @@ export default async function SuperAdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // --- AUTHENTICATION & AUTHORIZATION ---
-  // In a real app, you would protect this layout:
-  // const user = await getCurrentSuperAdminUser();
-  // if (!user) {
-  //   redirect('/login'); // Or a specific superadmin login page
-  // }
-  // if (user.role !== 'super_admin') { // Or check a specific permission
-  //    redirect('/unauthorized');
-  // }
-  const superAdminName = "Super Admin"; // Placeholder
-  const superAdminEmail = "super@earlyexplorer.com"; // Placeholder
+  // --- Authentication Data Fetching ---
+  // The middleware has already protected this route. We can now safely
+  // fetch the user's data, knowing they are authorized to be here.
+  const superAdmin = await getCurrentSuperAdmin();
+
+  // ✅ THIS IS THE FIX:
+  // If the session cookie is invalid for any reason after the middleware check,
+  // we render a safe error message instead of causing another redirect.
+  // This breaks the infinite loop.
+  if (!superAdmin) {
+     return <SessionError />;
+  }
+  
+  // Use the real, validated user data from the session cookie
+  const superAdminName = superAdmin.email.split('@')[0];
+  const superAdminEmail = superAdmin.email;
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
@@ -72,7 +79,6 @@ export default async function SuperAdminLayout({
                   key={item.label}
                   href={item.href}
                   className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary hover:bg-primary/10"
-                  // Add active state based on pathname if desired
                 >
                   <item.icon className="h-4 w-4" />
                   {item.label}
@@ -80,8 +86,6 @@ export default async function SuperAdminLayout({
               ))}
             </nav>
           </div>
-          {/* Optional: Footer in sidebar */}
-          {/* <div className="mt-auto p-4"> ... </div> */}
         </div>
       </aside>
 
@@ -92,21 +96,14 @@ export default async function SuperAdminLayout({
           {/* Mobile Sidebar Toggle */}
           <Sheet>
             <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="shrink-0 md:hidden"
-              >
+              <Button variant="outline" size="icon" className="shrink-0 md:hidden">
                 <MenuIcon className="h-5 w-5" />
                 <span className="sr-only">Toggle navigation menu</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="flex flex-col">
               <nav className="grid gap-2 text-lg font-medium">
-                <Link
-                  href="/dashboard"
-                  className="mb-4 flex items-center gap-2 text-lg font-semibold"
-                >
+                <Link href="/dashboard" className="mb-4 flex items-center gap-2 text-lg font-semibold">
                   <ShieldCheck className="h-6 w-6 text-primary" />
                   <span>Super Admin</span>
                 </Link>
@@ -124,10 +121,8 @@ export default async function SuperAdminLayout({
             </SheetContent>
           </Sheet>
 
-          {/* Header Content (e.g., Search, User Menu) */}
           <div className="w-full flex-1">
-            {/* Optional: Search bar */}
-            {/* <form> ... </form> */}
+            {/* Optional: Search bar could go here */}
           </div>
           <ModeToggle />
           <DropdownMenu>
@@ -149,16 +144,8 @@ export default async function SuperAdminLayout({
               <DropdownMenuItem>
                 <UserCircle className="mr-2 h-4 w-4" /> Profile
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Settings className="mr-2 h-4 w-4" /> Account Settings
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                // onClick={async () => { await logoutSuperAdmin(); router.push('/login'); }}
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                Logout
-              </DropdownMenuItem>
+              <SuperAdminLogoutButton />
             </DropdownMenuContent>
           </DropdownMenu>
         </header>

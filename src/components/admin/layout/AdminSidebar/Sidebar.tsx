@@ -60,7 +60,7 @@ export default function Sidebar({
             <SidebarModule
               key={module.title}
               module={module}
-              currentPath={pathname}
+              currentPath={pathname ?? "/"}
               isCollapsed={isCollapsed}
             />
           ))}

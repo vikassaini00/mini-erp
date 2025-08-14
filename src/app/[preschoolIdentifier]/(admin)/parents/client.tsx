@@ -99,7 +99,7 @@ export default function ManageParentsClientPage({
   preschoolId,
 }: ManageParentsClientProps) {
   const [parents] = useState<ParentListItem[]>(initialParents);
-
+  const getSafeSearchParams = () => searchParams ?? new URLSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -110,8 +110,10 @@ export default function ManageParentsClientPage({
   const pageCount = Math.ceil(totalCount / limit);
 
   const handleSearch = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const params = new URLSearchParams(searchParams);
+    
+    const params = new URLSearchParams(getSafeSearchParams().toString());
     const value = event.target.value;
+
     
     if (value) {
       params.set("query", value);
@@ -142,7 +144,7 @@ export default function ManageParentsClientPage({
       <div className="flex items-center">
         <Input
             placeholder="Search by parent name..."
-            defaultValue={searchParams.get('query') || ''}
+            defaultValue={getSafeSearchParams().get("query") || ""}
             onChange={handleSearch}
             className="max-w-sm"
         />

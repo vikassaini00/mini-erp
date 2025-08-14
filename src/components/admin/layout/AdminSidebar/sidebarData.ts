@@ -10,6 +10,7 @@ import {
   BarChart3,
   Settings,
   GraduationCap,
+  ShieldCheck,
   Cog,
   UserCog,
   CheckSquare,
@@ -189,7 +190,7 @@ export const getSidebarData = (preschoolIdentifier: string): SidebarNavModule[] 
           },
           {
             title: "Manage Dues",
-            href: `/${preschoolIdentifier}/fees/dues`,
+            href: `/${preschoolIdentifier}/fees/list`,
             icon: DollarSign,
           },
           // Add other fee management links here if needed
@@ -268,6 +269,11 @@ export const getSidebarData = (preschoolIdentifier: string): SidebarNavModule[] 
             title: "Announcements",
             href: `/${preschoolIdentifier}/admin-communication`,
             icon: BellDot,
+          },
+          {
+            title: "Gate Pass",
+            href: `/${preschoolIdentifier}/gatepass`,
+            icon: ShieldCheck,
           },
           {
             title: "Events Calendar",

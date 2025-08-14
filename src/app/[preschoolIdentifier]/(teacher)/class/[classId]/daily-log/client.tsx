@@ -245,6 +245,7 @@ export default function DailyLogClientPage({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const getSafeSearchParams = () => searchParams ?? new URLSearchParams();
 
   const [logs, setLogs] = useState<DailyLogItem[]>(initialLogs);
   const [filterDate, setFilterDate] = useState(initialFilterDate);
@@ -261,7 +262,7 @@ export default function DailyLogClientPage({
   }, [initialFilterDate, initialFilterStudentId, initialLogs]);
 
   const handleFilterChange = () => {
-    const current = new URLSearchParams(searchParams.toString());
+    const current = new URLSearchParams(getSafeSearchParams().toString());
     if (filterDate) current.set("date", filterDate); else current.delete("date");
     if (filterStudentId) current.set("studentId", filterStudentId); else current.delete("studentId");
     router.push(`${pathname}?${current.toString()}`, { scroll: false });

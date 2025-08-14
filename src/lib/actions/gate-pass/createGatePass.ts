@@ -1,11 +1,10 @@
-// CREATE/REPLACE THIS FILE: src/lib/actions/gate-pass/createGatePass.ts
-
 'use server';
 
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { type CreateGatePassPayload } from '@/lib/types/gatePassTypes';
+import { createAlertAction } from '@/lib/actions/alerts/createAlertAction';
 
 const serverSchema = z.object({
   preschool_id: z.string().uuid(),
@@ -26,7 +25,13 @@ export async function createGatePass(formData: CreateGatePassPayload) {
     
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("Authentication failed.");
-    const { data: staffProfile } = await supabase.from('staff').select('staff_id, role').eq('auth_user_id', user.id).single();
+    
+    // Check if the creator is an admin/staff to pre-approve the pass
+    const { data: staffProfile } = await supabase
+      .from('staff')
+      .select('staff_id, role')
+      .eq('auth_user_id', user.id)
+      .single();
     
     const isAdminCreating = !!staffProfile;
     const initialStatus = isAdminCreating ? 'Approved' : 'Pending';
@@ -34,6 +39,7 @@ export async function createGatePass(formData: CreateGatePassPayload) {
     const reviewed_at = isAdminCreating ? new Date().toISOString() : null;
     const now = new Date();
     
+    // Insert the new gate pass
     const { data: newPass, error } = await supabase
       .from('gate_pass')
       .insert({
@@ -50,12 +56,41 @@ export async function createGatePass(formData: CreateGatePassPayload) {
         valid_from: now.toISOString(),
         valid_until: new Date(now.setHours(23, 59, 59, 999)).toISOString(),
       })
-      .select(`*, student:student_id!inner(first_name, last_name)`)
+      .select() // Select all fields to have them available
       .single();
 
     if (error) throw error;
     
-    // Notification logic here...
+    // --- TRIGGER ALERT FOR ADMINS ---
+    // If a parent (non-admin) created this request, notify the staff.
+    if (!isAdminCreating) {
+      try {
+        // Find all Admin and Security staff at this preschool
+        const { data: staffToAlert } = await supabase
+          .from('staff')
+          .select('auth_user_id')
+          .eq('preschool_id', validatedData.preschool_id)
+          .in('role', ['admin', 'security', 'super-admin']) // Target relevant roles
+          .not('auth_user_id', 'is', null);
+
+        if (staffToAlert && staffToAlert.length > 0) {
+          const recipientUserIds = staffToAlert.map(s => s.auth_user_id);
+          
+          await createAlertAction({
+            preschoolId: validatedData.preschool_id,
+            recipientUserIds: recipientUserIds,
+            title: "New Gate Pass Request",
+            message: `Request from ${validatedData.parent_name} for ${validatedData.student_name}.`,
+            type: "request", // A specific type for this kind of alert
+            linkTo: `/${validatedData.preschool_id}/gatepass` // Link for admins to the review page
+          });
+        }
+      } catch (alertError) {
+        console.error("Failed to send gate pass creation alert to admins:", alertError);
+        // Do not block the main function if alerting fails.
+      }
+    }
+    // --- END OF ALERT TRIGGER ---
     
     revalidatePath(`/(parent)/gate-pass`, 'layout');
     revalidatePath(`/(admin)/gatepass`, 'layout');

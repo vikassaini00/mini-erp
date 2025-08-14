@@ -1,40 +1,55 @@
 // src/components/auth/LogoutButton.tsx
 "use client";
 
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client"; // Use the CLIENT-SIDE Supabase instance
+// ✅ We import `useFormStatus` from "react-dom" to get the form's pending state.
+import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
-import { LogOut } from "lucide-react";
-import { useTransition } from "react";
+import { LogOut, Loader2 } from "lucide-react";
+import { logoutAction } from "@/lib/actions/auth/logoutAction";
 
-export function LogoutButton() {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-
-  const handleLogout = async () => {
-    // This function must be async
-    const supabase = await createClient();
-    await supabase.auth.signOut();
-
-    // Use a transition to prevent UI lag
-    startTransition(() => {
-      // Force a full refresh of the page to clear any cached user data
-      // and redirect to the login page.
-      router.refresh();
-      router.push("/");
-    });
-  };
+/**
+ * This is the UI component for the button itself.
+ * It must be a separate component from the form wrapper because the `useFormStatus`
+ * hook only works on components that are *children* of a <form> element.
+ */
+function LogoutButtonUI() {
+  // The `pending` state is true when the form is submitting.
+  const { pending } = useFormStatus();
 
   return (
     <Button
       variant="ghost"
       size="sm"
-      onClick={handleLogout}
-      disabled={isPending}
+      type="submit" // This makes the button submit its parent form.
+      disabled={pending}
       className="w-full justify-start"
+      aria-label="Log Out"
+      aria-disabled={pending}
     >
-      <LogOut className="mr-2 h-4 w-4" />
-      {isPending ? "Logging out..." : "Log Out"}
+      {pending ? (
+        // Show a spinner icon when the action is in progress.
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      ) : (
+        <LogOut className="mr-2 h-4 w-4" />
+      )}
+      <span>{pending ? "Logging out..." : "Log Out"}</span>
     </Button>
+  );
+}
+
+/**
+ * The main LogoutButton component.
+ * Its only job is to wrap the UI in a <form> element and link it to the
+ * server action. This is the idiomatic and most reliable way to handle
+* actions in Next.js, especially those that perform redirects.
+ */
+export function LogoutButton() {
+  // The Server Action is attached directly to the form's `action` prop.
+  // There is no need for `onClick`, `useTransition`, or `try/catch` here.
+  // React and Next.js handle the entire lifecycle, including the redirect.
+  return (
+    <form action={logoutAction}>
+      <LogoutButtonUI />
+    </form>
   );
 }

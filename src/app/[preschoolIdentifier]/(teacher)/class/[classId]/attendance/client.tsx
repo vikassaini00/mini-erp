@@ -63,6 +63,7 @@ export default function AttendanceClientPage({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const getSafeSearchParams = () => searchParams ?? new URLSearchParams();
 
   const [attendanceDate, setAttendanceDate] = useState(initialAttendanceDate);
   const [studentAttendanceInputs, setStudentAttendanceInputs] = useState<Record<string, StudentAttendanceInput>>({});
@@ -93,7 +94,7 @@ export default function AttendanceClientPage({
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newDate = e.target.value;
-    const current = new URLSearchParams(searchParams.toString());
+    const current = new URLSearchParams(getSafeSearchParams().toString());
     current.set("date", newDate);
     router.push(`${pathname}?${current.toString()}`, { scroll: false });
   };

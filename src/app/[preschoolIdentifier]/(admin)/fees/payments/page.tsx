@@ -69,9 +69,6 @@ export default async function PaymentHistoryServerPage({
 
   return (
     <div className="space-y-4 p-4 md:p-6">
-      <Link href={`/${preschoolIdentifier}/fees`} className="inline-flex items-center text-sm text-muted-foreground hover:text-primary">
-          <ChevronLeft className="mr-1 h-4 w-4"/> Back to Fees Dashboard
-      </Link>
       <PaymentHistoryClientPage
         preschoolId={actualPreschoolUUID}
         initialPayments={initialPayments}

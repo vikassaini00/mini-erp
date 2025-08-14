@@ -10,7 +10,7 @@ import React, {
 import Link from "next/link";
 import {
   usePathname,
-  useRouter,
+  useRouter,  
   useSearchParams,
 } from "next/navigation";
 import { useActionState } from "react";
@@ -61,7 +61,7 @@ export default function ManageStaffClientPage({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-
+  const getSafeSearchParams = () => searchParams ?? new URLSearchParams();
   const [staffList, setStaffList] = useState<StaffListItem[]>(initialStaff);
   const [searchTerm, setSearchTerm] = useState(currentFilters.query || "");
   const [selectedRole, setSelectedRole] = useState(
@@ -97,7 +97,7 @@ export default function ManageStaffClientPage({
   }, [initialStaff]);
 
   const applyFilters = useCallback(() => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(getSafeSearchParams().toString());
     if (searchTerm) params.set("query", searchTerm);
     else params.delete("query");
 

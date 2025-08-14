@@ -1,6 +1,6 @@
 // src/lib/types.ts
 import {
-  Home, HeartPulse, Receipt, Utensils, MessageCircle, BookUser, Clock, Circle, ShieldCheck
+  Home, HeartPulse, Receipt, Utensils, MessageCircle, BookUser, Clock, Circle, ShieldCheck, Bell
 } from "lucide-react";
 
 // 1. This is now the SINGLE SOURCE OF TRUTH for your icons.
@@ -14,6 +14,7 @@ export const parentIconMap = {
   Clock,
   Circle,
   ShieldCheck,
+  Bell
 } as const;
 
 // 2. This is the SINGLE SOURCE OF TRUTH for the IconName type.

@@ -1,72 +1,107 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/middleware';
 
-// A type definition for clarity when handling user profiles.
+// A type definition for clarity when handling standard user profiles.
 interface UserProfile {
   role: string;
   preschool_id: string;
 }
 
 export async function middleware(request: NextRequest) {
-  // Initialize Supabase client and response object for this request.
   const { supabase, response } = createClient(request);
   const { pathname } = request.nextUrl;
+  console.log(`\n--- [Middleware] Start Request for: ${pathname} ---`);
 
-  // Normalize path to handle trailing slashes consistently.
+  // Normalize path to handle optional trailing slashes
   const normalizedPath = pathname.replace(/\/+$/, '') || '/';
 
-  // --- Step 1: Bypass middleware for static assets and fonts ---
-  // This prevents unnecessary checks on files that don't need authentication.
+  // --- Step 1: Bypass middleware for static assets, fonts, etc. ---
   if (
     pathname.startsWith('/_next') ||
+    pathname.startsWith('/static') ||
     pathname.startsWith('/fonts') ||
     pathname.startsWith('/images') ||
     pathname.startsWith('/favicon') ||
-    pathname.match(/\.(svg|png|jpg|jpeg|webp|ico|ttf|woff|woff2|eot)$/)
+    pathname.match(/\.(svg|png|jpg|jpeg|gif|webp|ico|json|xml|webmanifest)$/)
+    
   ) {
+    console.log("[Middleware] Path is a static asset. Bypassing.");
     return response;
   }
 
-  // --- Step 2: Check the user's session status early ---
-  // This is crucial for both public and protected routes.
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
+  // --- Step 2: Define Route Categories for Clarity ---
+  const isProtectedSuperAdminRoute = [
+    '/dashboard', '/audit-logs', '/plans', '/preschool', '/settings', '/leads', '/users'
+  ].some(route => pathname.startsWith(route));
+  
+  const isSuperAdminLoginRoute = normalizedPath === '/edu-login';
+  console.log(`[Middleware] Route Analysis: isProtectedSuperAdminRoute=${isProtectedSuperAdminRoute}, isSuperAdminLoginRoute=${isSuperAdminLoginRoute}`);
 
-  // --- Step 3: Handle Public Routes ---
   const publicRoutes = [
     '/', '/login', '/signup', '/forgot-password', '/terms', '/privacy',
-    '/contact', '/help','/home', '/about', '/features','/digital-marketing', '/pricing',  '/edu-login', '/consulting', '/demo', '/demo-request'
+    '/contact', '/help','/home', '/about-us', '/erp-features','/digital-marketing', 
+    '/pricing', '/consulting', '/demo', '/demo-request'
   ];
 
-  if (publicRoutes.includes(normalizedPath) || normalizedPath.startsWith('/signup/')) {
-    // ✅ CORE LOGIC: If a user with an active session visits a public page,
-    // they are automatically and securely logged out.
-    if (session) {
-      await supabase.auth.signOut();
-      // The response object now contains instructions to clear the auth cookies.
-      return response;
+  // --- Step 3: Handle Superadmin Authentication (Highest Priority) ---
+  
+  // Logic for the superadmin login page itself
+  if (isSuperAdminLoginRoute) {
+    console.log("[Middleware] Path matches Superadmin Login Route (/edu-login).");
+    const ip = (request.headers.get('x-forwarded-for') ?? '127.0.0.1').split(',')[0].trim();
+    const whitelist = process.env.SUPERADMIN_IP_WHITELIST?.split(',') || [];
+    const isDevelopment = process.env.NODE_ENV === 'development';
+
+    // Block access if IP is not on the whitelist (and not in development)
+    if (!isDevelopment && whitelist.length > 0 && !whitelist.includes(ip)) {
+      return NextResponse.redirect(new URL('/', request.url));
     }
-    // If there is no session, the user is a public visitor. Allow them to proceed.
+    
+    // If a user with an active superadmin session tries to visit the login page, redirect them to the dashboard.
+    const superadminSession = request.cookies.get('superadmin_session');
+    if (superadminSession) {
+      return NextResponse.redirect(new URL('/dashboard', request.url));
+    }
+
+    // If IP is allowed and user is not logged in, allow them to see the login page.
     return response;
   }
 
-  // --- Step 4: Handle Special Superadmin Route ---
-  // This uses a separate cookie, not the standard Supabase session.
-  if (pathname.includes('/(superadmin)/')) {
+  // Logic for all other protected superadmin routes
+  if (isProtectedSuperAdminRoute) {
+    console.log(`[Middleware] Path matches a Protected Superadmin Route.`);
     const superadminSession = request.cookies.get('superadmin_session');
     if (!superadminSession) {
+      console.log("[Middleware] No superadmin session found. Redirecting to /edu-login.");
+      // If no session, they must log in.
       return NextResponse.redirect(new URL('/edu-login', request.url));
     }
+    // If session exists, they are authorized.
+    console.log("[Middleware] Superadmin session found. Allowing access.");
     return response;
   }
 
-  // --- Step 5: Handle All Other Protected Routes ---
-  // If we've reached this point, the route is not public and requires a valid session.
+  // --- Step 4: Handle Standard User Session Logic ---
+  // If we've reached this point, the route is not for a superadmin.
+  console.log("[Middleware] Path is not a superadmin route. Checking for standard user session...");
+  const { data: { session } } = await supabase.auth.getSession();
+
+  // Handle public routes for standard users
+  if (publicRoutes.includes(normalizedPath) || normalizedPath.startsWith('/signup/')) {
+    console.log("[Middleware] Path is a public route.");
+    if (session) {
+      // Log out standard users if they visit public-only pages while logged in.
+      await supabase.auth.signOut();
+    }
+    // Allow access for logged-out users.
+    return response;
+  }
+
+  // --- Step 5: Protect All Remaining Routes for Standard Users ---
+  // If the route is not public and not for superadmin, it must be a protected route for a standard user.
   if (!session) {
     const loginUrl = new URL('/', request.url);
-    loginUrl.searchParams.set('redirect', pathname); // Save where they were going
-    // Add role context to the login URL if possible
+    loginUrl.searchParams.set('redirect', pathname);
     if (pathname.includes('/(admin)/')) loginUrl.searchParams.set('role', 'admin');
     if (pathname.includes('/(teacher)/')) loginUrl.searchParams.set('role', 'teacher');
     if (pathname.includes('/(parent)/')) loginUrl.searchParams.set('role', 'parent');
@@ -74,11 +109,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // --- Step 6: Perform Role & Profile Validation for Logged-in Users ---
+  // --- Step 6: Role & Subscription Checks for Logged-in Standard Users ---
+  // This part is only reached if the user has a valid standard session.
   let userProfile: UserProfile | null = null;
   let expectedRole: string | null = null;
 
-  // Determine the role required by the URL's route group
   if (pathname.includes('/(admin)/')) expectedRole = 'admin';
   else if (pathname.includes('/(teacher)/')) expectedRole = 'teacher';
   else if (pathname.includes('/(parent)/')) expectedRole = 'parent';
@@ -87,7 +122,7 @@ export async function middleware(request: NextRequest) {
   if (expectedRole) {
     if (expectedRole === 'parent') {
       const { data, error } = await supabase
-        .from('parents') // Note: Make sure this table name is correct ('parents' or 'parent')
+        .from('parents')
         .select('preschool_id')
         .eq('auth_user_id', session.user.id)
         .single();
@@ -107,13 +142,11 @@ export async function middleware(request: NextRequest) {
       userProfile = { role: data.role, preschool_id: data.preschool_id };
     }
 
-    // Check if the user's actual role matches the expected role for the route.
     if (userProfile.role.toLowerCase() !== expectedRole.toLowerCase()) {
       return NextResponse.redirect(new URL('/unauthorized', request.url));
     }
   }
 
-  // --- Step 7: Perform Subscription Check for Admin Users ---
   if (userProfile?.role === 'admin') {
     const { data: subscription } = await supabase
       .from('preschool_subscriptions')
@@ -123,30 +156,21 @@ export async function middleware(request: NextRequest) {
 
     const isActive = ['active', 'trialing'].includes(subscription?.status ?? '');
     const isTrialValid = subscription?.trial_ends_at
-      ? new Date(subscription.trial_ends_at) > new Date()
+      ? new Date(subscription.trial_ends_at).getTime() > new Date().getTime()
       : false;
 
-    // If the subscription is not valid and they aren't on the subscribe page, redirect them.
     if (!isActive && !isTrialValid && !pathname.startsWith('/subscribe')) {
       return NextResponse.redirect(new URL('/subscribe', request.url));
     }
   }
 
-  // If all checks pass, allow the user to proceed to their requested page.
+  // If all checks pass for the logged-in user, allow them to proceed.
   return response;
 }
 
 // Configuration for which paths the middleware should run on.
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - any files with extensions (e.g., .svg, .png)
-     */
     '/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)',
   ],
 };

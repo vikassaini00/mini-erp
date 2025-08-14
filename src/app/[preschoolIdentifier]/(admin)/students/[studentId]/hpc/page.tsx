@@ -1,16 +1,14 @@
-// src/app/[preschoolIdentifier]/(admin)/students/[studentId]/hpc/page.tsx
-
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/button";
 import { fetchStudentHPCDataForPeriodAction } from '@/lib/actions/hpcAdmin';
 import { getPreschoolDetailsByIdentifier } from "@/lib/actions/adminDashboardActions";
-
+import { fetchStudentDetailsForHPCPage } from "@/lib/actions/hpcAdmin/fetchStudentDetails";
 import {
-  fetchStudentDetailsForHPCPage,
+  
   fetchAvailableHPCPeriodsAction,
-} from "@/lib/actions/hpcAdminActions";
+} from "@/lib/actions/hpcAdmin/fetchHPCPeriods";
 import type {
   HPCPeriodOption,
   StudentHPCData,
@@ -33,10 +31,15 @@ export async function generateMetadata(props: HPCPageProps): Promise<Metadata> {
   const params = await props.params;
   const { preschoolIdentifier, studentId } = params;
 
+  console.log("[METADATA] Starting metadata generation for HPC page...");
   const preschool = await getPreschoolDetailsByIdentifier(preschoolIdentifier);
-  if (!preschool) return { title: "Holistic Progress Card" };
+  if (!preschool) {
+    console.warn("[METADATA] Preschool not found for identifier:", preschoolIdentifier);
+    return { title: "Holistic Progress Card" };
+  }
 
   const student = await fetchStudentDetailsForHPCPage(preschool.id, studentId);
+  console.log("[METADATA] Fetched student for metadata:", student);
   const fullName = student?.name || "Unknown Student";
 
   return {
@@ -55,41 +58,56 @@ async function getHPCPageServerData(
   availablePeriods: HPCPeriodOption[];
   initialHPCData: StudentHPCData | null;
   initialSelectedPeriodId?: string;
-  error?: string;
 } | null> {
+  console.log("--- [PAGE_HELPER] Starting getHPCPageServerData ---");
+  console.log(`[PAGE_HELPER] Fetching details for student: ${studentId}`);
+  
   const rawStudentDetails: HPCStudentShortDetails | null = await fetchStudentDetailsForHPCPage(
     actualPreschoolUUID,
     studentId
   );
+  
+  // ✅ LOG 1: See the direct result from the data fetching action.
+  console.log("[PAGE_HELPER] Received rawStudentDetails object from action:", rawStudentDetails);
 
   if (!rawStudentDetails) {
-    console.warn(`[HPC_PAGE_SERVER] Student not found: ${studentId}`);
+    console.warn(`[PAGE_HELPER] Student not found: ${studentId}. Aborting.`);
     return null;
   }
 
   const studentDetails = {
     name: rawStudentDetails.name,
     class_name: rawStudentDetails.class_name || "N/A",
-    class_id: rawStudentDetails.class_id || "",
+    class_id: rawStudentDetails.class_id || "", // Fallback to empty string
   };
-
+  
+  // ✅ LOG 2: Verify the class_id after processing and fallback.
+  console.log("[PAGE_HELPER] Prepared studentClassId:", `"${studentDetails.class_id}"`);
+  
+  console.log("[PAGE_HELPER] Fetching available academic periods...");
   const availablePeriods = await fetchAvailableHPCPeriodsAction(actualPreschoolUUID);
 
   let selectedPeriodId = requestedPeriodId;
   if (!selectedPeriodId && availablePeriods.length > 0) {
     selectedPeriodId = availablePeriods[0].value;
+    console.log("[PAGE_HELPER] No periodId in URL, defaulting to first available period:", selectedPeriodId);
+  } else {
+    console.log("[PAGE_HELPER] Using periodId from URL:", requestedPeriodId);
   }
 
   let hpcDataForPeriod: StudentHPCData | null = null;
   if (selectedPeriodId) {
+    console.log(`[PAGE_HELPER] Fetching HPC data for period: ${selectedPeriodId}`);
     hpcDataForPeriod = await fetchStudentHPCDataForPeriodAction(
       actualPreschoolUUID,
       studentId,
       selectedPeriodId
     );
+  } else {
+    console.log("[PAGE_HELPER] No period selected, skipping HPC data fetch.");
   }
-
-  return {
+  
+  const finalData = {
     studentName: studentDetails.name,
     studentClassName: studentDetails.class_name,
     studentClassId: studentDetails.class_id,
@@ -97,6 +115,9 @@ async function getHPCPageServerData(
     initialHPCData: hpcDataForPeriod,
     initialSelectedPeriodId: selectedPeriodId,
   };
+
+  console.log("--- [PAGE_HELPER] Finished. Returning final data object ---");
+  return finalData;
 }
 
 export default async function StudentHPCServerPage(props: HPCPageProps) {
@@ -104,14 +125,20 @@ export default async function StudentHPCServerPage(props: HPCPageProps) {
   const params = await props.params;
   const { preschoolIdentifier, studentId } = params;
 
-  const actualPreschoolUUID = preschoolIdentifier;
-  const adminStaffId = "ADMIN_STAFF_ID_PLACEHOLDER"; // Replace with real staff ID
+  // Hardcoded for now, as in your original code
+  const adminStaffId = "4db13a54-b5b0-4253-9a1b-25412f28d790";
 
+  console.log("--- [SERVER_PAGE] Rendering StudentHPCServerPage ---");
+  console.log(`[SERVER_PAGE] Params: studentId=${studentId}, periodId=${searchParams?.periodId}`);
+  
   const pageData = await getHPCPageServerData(
-    actualPreschoolUUID,
+    preschoolIdentifier, // Assuming preschoolIdentifier is the UUID
     studentId,
     searchParams?.periodId
   );
+  
+  // ✅ LOG 3: See the complete data object right before it's passed to the client component.
+  console.log("[SERVER_PAGE] Final `pageData` object being passed to <StudentHPCClientPage>:", pageData);
 
   if (!pageData) {
     return (
@@ -134,7 +161,7 @@ export default async function StudentHPCServerPage(props: HPCPageProps) {
         <ChevronLeft className="mr-1 h-4 w-4" /> Back to Student Profile ({pageData.studentName})
       </Link>
       <StudentHPCClientPage
-        preschoolId={actualPreschoolUUID}
+        preschoolId={preschoolIdentifier}
         adminStaffId={adminStaffId}
         studentId={studentId}
         studentName={pageData.studentName}

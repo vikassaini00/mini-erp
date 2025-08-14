@@ -1,26 +1,20 @@
-// src/app/[preschoolIdentifier]/(parent)/layout.tsx
-
 import ParentLayout from "@/components/layout/ParentLayout";
-import { getTodaysHoliday } from "@/lib/actions/holidayActions";
+
+// This layout doesn't need to fetch any data itself.
+// It will delegate all data fetching to the ParentLayout component.
 
 export default async function Layout({
   children,
   params,
 }: {
   children: React.ReactNode;
-  params: Promise < { preschoolIdentifier: string }>; // Next.js now passes plain object here for route params
+  params: Promise<{ preschoolIdentifier: string }>; 
 }) {
-  //const { preschoolIdentifier } = await params;
-
-  // Fetch holiday message here
-  const holidayMessage = await getTodaysHoliday();
-
-  // Pass params as plain object + holidayMessage to ParentLayout
+  // ✅ THE FIX: DO NOT await params here.
+  // Pass the entire promise directly to the component that knows how to handle it.
+  
   return (
-    <ParentLayout
-      params={params}            // Pass params object (not Promise)
-      holidayMessage={holidayMessage}
-    >
+    <ParentLayout params={params}>
       {children}
     </ParentLayout>
   );

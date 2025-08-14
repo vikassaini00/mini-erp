@@ -1,18 +1,18 @@
-// Path: src/components/layout/DashboardHeader.tsx
+'use client';
 
 import Link from "next/link";
 import Image from "next/image";
 import React from "react";
-
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { ModeToggle } from "@/components/theme-toggle";
-import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { LiveDateTime } from "./LiveDateTime";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Menu as MenuIcon } from "lucide-react";
+import { AlertDropdown } from "@/components/alerts/AlertDropdown";
+import type { UserAlert } from "@/lib/types/alertTypes";
 
 interface UserInfo { 
   firstName: string; 
@@ -20,20 +20,29 @@ interface UserInfo {
   profileImageUrl?: string | null; 
 }
 
+// The props interface correctly accepts a potentially undefined userId
 interface DashboardHeaderProps { 
   user: UserInfo; 
   preschoolIdentifier: string; 
   preschoolName: string; 
   mobileNav: React.ReactNode;
-  initialUnreadCount: number; 
+  initialAlerts: UserAlert[];
+  userId: string | undefined; // This is correct
 }
 
-export function DashboardHeader({ user, preschoolIdentifier, preschoolName, mobileNav }: DashboardHeaderProps) {
+export function DashboardHeader({ 
+  user, 
+  preschoolIdentifier, 
+  preschoolName, 
+  mobileNav,
+  initialAlerts,
+  userId // This can be string | undefined
+}: DashboardHeaderProps) {
   const userDisplayName = `${user.firstName} ${user.lastName}`.trim();
   
   return (
     <header className="flex h-16 items-center gap-4 border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 px-4 lg:px-6 z-30">
-      {/* Mobile Menu Trigger */}
+      {/* Mobile Menu Trigger (unchanged) */}
       <Sheet>
         <SheetTrigger asChild>
           <Button variant="outline" size="icon" className="shrink-0 md:hidden">
@@ -60,8 +69,16 @@ export function DashboardHeader({ user, preschoolIdentifier, preschoolName, mobi
 
       {/* Right-side controls */}
       <div className="flex items-center gap-2">
-        {/* ✅ FIX: Pass the preschoolIdentifier prop down to the bell component */}
-        <NotificationBell preschoolIdentifier={preschoolIdentifier} />
+        
+        {/* ✅ THE FIX: Conditionally render the AlertDropdown */}
+        {/* This check ensures that `userId` is a valid string before rendering the component that requires it. */}
+        {userId && (
+          <AlertDropdown 
+            initialAlerts={initialAlerts} 
+            userId={userId} // TypeScript knows `userId` is a 'string' inside this block
+            preschoolIdentifier={preschoolIdentifier} 
+          />
+        )}
         
         <ModeToggle />
         

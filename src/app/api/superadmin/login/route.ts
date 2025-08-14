@@ -1,6 +1,6 @@
 // src/app/api/superadmin/login/route.ts
 import { NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import bcrypt from "bcrypt";
 import { cookies } from "next/headers";
 import { v4 as uuidv4 } from "uuid";
@@ -10,6 +10,7 @@ export async function POST(req: Request) {
     const { email, password } = await req.json();
 
     // Fetch super admin user
+    const supabaseAdmin = await createClient();
     const { data: user, error } = await supabaseAdmin
       .from("super_admin_users")
       .select("user_id, email, hashed_password, is_active")

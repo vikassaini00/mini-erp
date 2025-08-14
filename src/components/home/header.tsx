@@ -2,20 +2,26 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Menu, X } from 'lucide-react'; // Note: LayoutDashboard is removed as it's no longer needed
+import { Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
-import LoginPopover from '@/components/auth/LoginPopover';
+// ✅ 1. Import `dynamic` from Next.js and `Skeleton` for the loading state
+import dynamic from 'next/dynamic';
+import { Skeleton } from '@/components/ui/skeleton';
 
-/**
- * This is the public-facing header for your marketing website.
- * It is a "dumb" component that does not contain any authentication logic.
- *
- * The `middleware.ts` file guarantees that any user viewing a page with this
- * header is already logged out, so this component will ALWAYS and ONLY
- * display the "Login" button. The `isLoggedIn` prop has been removed.
- */
+// ✅ 2. Use `dynamic` to create a lazy-loaded version of your LoginPopover
+const LoginPopover = dynamic(
+  () => import('@/components/auth/LoginPopover'), 
+  {
+    // Display a skeleton button that matches your design while the real component loads
+    loading: () => <Skeleton className="h-10 w-24 rounded-md" />,
+    // The popover is a client-only component, no need to server-render it
+    ssr: false, 
+  }
+);
+
+
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -41,19 +47,19 @@ export default function Header() {
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center space-x-4">
           <NavLink href="/">Home</NavLink>
+          <NavLink href="/about-us">About Us</NavLink>
           <NavLink href="/contact">Contact Us</NavLink>
           <NavLink href="/digital-marketing">Digital Marketing</NavLink>
-          <NavLink href="/consulting">Business Consulting</NavLink>
-          {/* Corrected Book Demo link to point to /demo for consistency */}
+          <NavLink href="/consulting">Edu Consulting</NavLink>
           <NavLink href="/contact">Book Demo</NavLink>
 
-          {/* This section is now simplified. It unconditionally shows the LoginPopover. */}
+          {/* ✅ 3. The LoginPopover is now rendered dynamically */}
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
             <LoginPopover />
           </motion.div>
         </nav>
 
-        {/* Mobile Menu Toggle */}
+        {/* Mobile Menu Toggle (unchanged) */}
         <button
           className="md:hidden p-2 rounded-md hover:bg-gray-100 focus:outline-none"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -63,7 +69,7 @@ export default function Header() {
         </button>
       </div>
 
-      {/* Mobile Menu */}
+      {/* Mobile Menu (unchanged) */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
@@ -77,7 +83,6 @@ export default function Header() {
             <MobileNavLink href="/contact">Contact Us</MobileNavLink>
             <MobileNavLink href="/demo">Book Demo</MobileNavLink>
 
-            {/* The mobile menu also unconditionally shows the LoginPopover */}
             <div className="pt-2">
               <LoginPopover />
             </div>

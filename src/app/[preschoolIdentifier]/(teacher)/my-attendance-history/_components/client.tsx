@@ -30,6 +30,7 @@ export function AttendanceHistoryClient({ staffId, preschoolId, initialHistory, 
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
+    const getSafeSearchParams = () => searchParams ?? new URLSearchParams();
     
     const [selectedRows, setSelectedRows] = useState<string[]>([]); // Uses attendance_date as the unique ID
     const [selectedRecordForCorrection, setSelectedRecordForCorrection] = useState<PaginatedAttendanceRecord | null>(null);
@@ -37,7 +38,7 @@ export function AttendanceHistoryClient({ staffId, preschoolId, initialHistory, 
     // This single function handles all navigation changes (filters, page size, and page number).
     // It updates the URL, which triggers the server to refetch the correct data.
     const handleNavigation = (key: 'month' | 'year' | 'limit' | 'page', value: string | number) => {
-        const params = new URLSearchParams(searchParams.toString());
+        const params = new URLSearchParams(getSafeSearchParams().toString());
         params.set(key, String(value));
         
         // When any filter is changed, we should always go back to the first page.

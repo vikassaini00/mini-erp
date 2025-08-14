@@ -6,7 +6,67 @@ import { z } from 'zod';
 // Base types derived directly from your database schema. These are correct.
 export type LeaveType = Database['public']['Tables']['leave_types']['Row'];
 export type LeaveApplication = Database['public']['Tables']['leave_applications']['Row'];
+import type React from 'react';
 
+export interface CardStat {
+  value: string | number;
+  label: string;
+}
+
+export interface QuickLink {
+  href: string;
+  label: string;
+}
+export interface HrHubNavItem {
+  id: string;
+  title: string;
+  description: string;
+  href: string;
+  icon: React.ReactNode;
+  badgeText?: string;
+}
+export interface HrHubModuleData {
+  id: string;
+  title: string;
+  description: string;
+  href: string;
+  icon: React.ReactNode;
+  badgeText?: string;
+  accentColor: string; // e.g., "border-t-blue-500"
+  stats: CardStat[];
+  quickLinks: QuickLink[];
+}
+/**
+ * Extends the NavItem with visual properties needed for the SpotlightCard.
+ * This is the complete data object passed from the server to the client.
+ */
+export interface HrHubModuleData extends HrHubNavItem {
+  gradientClass: string;
+  image: string;
+}
+
+/**
+ * Defines the props for the main client orchestrator component for the HR Hub page.
+ */
+export interface HrDashboardClientProps {
+  modules: HrHubModuleData[];
+}
+
+/**
+ * Defines the props for the SpotlightCard component.
+ */
+export interface SpotlightCardProps {
+  data: HrHubModuleData;
+}
+
+/**
+ * Defines the props for the VerticalNav component.
+ */
+export interface VerticalNavProps {
+  navItems: HrHubNavItem[];
+  activeId: string;
+  onHover: (id: string) => void;
+}
 /**
  * Represents a single leave request with JOINED data for display in the admin list.
  * This correctly handles cases where the related staff or leave_type might be null.
@@ -90,3 +150,18 @@ export const attendanceItemSchema = z.object({
   check_out_time: z.string().nullable().optional(),
 });
 export const attendanceUpdateSchema = z.array(attendanceItemSchema);
+
+export interface NavItem {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  badgeText?: string;
+  href: string;
+}
+
+export interface VerticalNavProps {
+  navItems: NavItem[];
+  activeId: string;
+  onHover: (id: string) => void;
+}

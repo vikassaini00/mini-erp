@@ -30,8 +30,13 @@ export function ExpenseReportClient({ preschoolIdentifier }: ExpenseReportClient
   const searchParams = useSearchParams();
 
   // Read filters from URL search params
-  const selectedYear = searchParams.get("year") || new Date().getFullYear().toString();
-  const selectedMonth = searchParams.get("month") || (new Date().getMonth() + 1).toString();
+   const getSafeSearchParams = () => searchParams ?? new URLSearchParams();
+
+  // Read filters from URL search params
+  const safeParams = getSafeSearchParams();
+  const selectedYear = safeParams.get("year") || new Date().getFullYear().toString();
+  const selectedMonth = safeParams.get("month") || (new Date().getMonth() + 1).toString();
+
 
   const [reportData, setReportData] = useState<ExpenseReport[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -62,7 +67,8 @@ export function ExpenseReportClient({ preschoolIdentifier }: ExpenseReportClient
 
   // Handler to update URL search params when filters change
   const handleFilterChange = (type: "year" | "month", value: string) => {
-    const newParams = new URLSearchParams(searchParams.toString());
+    const newParams = new URLSearchParams(getSafeSearchParams().toString());
+
     newParams.set(type, value);
     router.push(`${pathname}?${newParams.toString()}`);
   };

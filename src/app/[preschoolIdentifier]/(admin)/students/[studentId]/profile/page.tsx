@@ -3,7 +3,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import type { DetailedAttendanceRecord } from '@/lib/types/studentTypes';
 
 // --- ACTION IMPORTS ---
 import { getSharedLayoutData } from "@/lib/actions/layout/layoutActions";
@@ -16,15 +15,14 @@ import {
 import { getFullAttendanceHistoryForChild } from "@/lib/actions/attendance/fetch-for-parent";
 import { getAcademicTermsForPreschool } from "@/lib/actions/academicYearActions";
 import { getActiveClassesForPreschool } from "@/lib/actions/classActions";
-import { getStudentHpcProfileDataByTerm } from "@/lib/actions/hpcAdminActions";
+import { getStudentHpcProfileDataByTerm } from "@/lib/actions/hpcAdmin/getStudentHPCData";
 
 // --- TYPE IMPORTS ---
 import StudentProfileClientPage from "./client";
-// ✅ Import the specific student attendance type to ensure type safety
-import type { StudentMonthlyAttendanceRecord } from '@/lib/types/studentTypes'; 
+// We only need the types for data fetching and validation, not for transformation.
 import type { StudentHPCData } from "@/lib/types/hpcTypes";
 
-// --- METADATA (This is already correct) ---
+// --- METADATA ---
 export async function generateMetadata({
   params: promiseParams,
 }: {
@@ -41,25 +39,22 @@ export default async function AdminStudentProfileServerPage({
   params: promiseParams,
   searchParams: promiseSearchParams,
 }: {
-  params: Promise<{ preschoolIdentifier: string; studentId: string; }>;
+  params: Promise<{ preschoolIdentifier: string; studentId:string; }>;
   searchParams: Promise<{ tab?: string; termId?: string; edit?: "true"; }>;
 }) {
-  // Await promises (This is already correct)
   const params = await promiseParams;
   const searchParams = await promiseSearchParams;
   const { preschoolIdentifier, studentId } = params;
 
-  // 1. Auth & Layout Data (This is already correct)
+  // 1. Auth & Layout Data
   const layoutData = await getSharedLayoutData(preschoolIdentifier);
   if (!layoutData || layoutData.role !== "admin" || !layoutData.preschool?.id) {
     notFound();
   }
   const actualPreschoolUUID = layoutData.preschool.id;
 
-  // 2. Date Setup for Attendance (This is already correct)
+  // 2. Date Setup for Attendance
   const today = new Date();
-  const currentMonth = today.getMonth() + 1;
-  const currentYear = today.getFullYear();
 
   // 3. Concurrent Data Fetching
   const [
@@ -68,6 +63,7 @@ export default async function AdminStudentProfileServerPage({
     ledgerData,
     availableClasses,
     availableParents,
+    // This function returns `DetailedAttendanceRecord[]`
     detailedAttendanceHistory,
   ] = await Promise.all([
     getAdminStudentProfileById(params),
@@ -75,6 +71,7 @@ export default async function AdminStudentProfileServerPage({
     getStudentLedgerAction(actualPreschoolUUID, studentId),
     getActiveClassesForPreschool(actualPreschoolUUID),
     getAllParentsForPreschool(actualPreschoolUUID),
+    // This action correctly fetches the data in the format needed by the client.
     getFullAttendanceHistoryForChild(studentId),
   ]);
 
@@ -83,7 +80,7 @@ export default async function AdminStudentProfileServerPage({
     notFound();
   }
 
-  // 4. Handle Conditional HPC Data (This is already correct)
+  // 4. Handle Conditional HPC Data (This logic is correct and remains unchanged)
   const selectedTermIdForHpc =
     searchParams.termId ||
     academicTerms.find(t => t.is_active_for_data_entry)?.term_id ||
@@ -113,9 +110,12 @@ export default async function AdminStudentProfileServerPage({
         showEditFormInitially={searchParams.edit === "true"}
         availableClassesForEdit={availableClasses}
         availableParentsForLinking={availableParents}
-        // ✅ FIX: Explicitly cast the data to the correct, strict type before passing it to the client.
-        // This ensures the data contract is met and resolves the TypeScript error.
+        
+        // ✅ FIX: Pass the fetched data directly. No transformation is needed as the
+        // client component expects the `DetailedAttendanceRecord[]` type that is
+        // returned by the server action.
         initialMonthlyAttendance={detailedAttendanceHistory ?? []}
+        
         initialAttendanceMonthISO={today.toISOString()}
       />
     </div>

@@ -1,5 +1,3 @@
-// src/components/layout/TeacherNavLink.tsx
-
 "use client";
 
 import Link from "next/link";
@@ -9,7 +7,7 @@ import { cn } from "@/lib/utils";
 interface TeacherNavLinkProps {
   href: string;
   label: string;
-  iconSlot?: React.ReactNode; // Optional slot for icon or element
+  iconSlot?: React.ReactNode;
   className?: string;
   activeClassName?: string;
   inactiveClassName?: string;
@@ -27,11 +25,14 @@ export function TeacherNavLink({
   disabled = false,
   disabledClassName = "opacity-50 cursor-not-allowed pointer-events-none",
 }: TeacherNavLinkProps) {
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  const pathname = rawPathname ?? "/"; // ✅ Ensure pathname is always a string
 
   const isActive =
     pathname === href ||
-    (href !== "/" && pathname.startsWith(href) && (pathname.length === href.length || pathname[href.length] === "/"));
+    (href !== "/" &&
+      pathname.startsWith(href) &&
+      (pathname.length === href.length || pathname[href.length] === "/"));
 
   if (disabled) {
     return (

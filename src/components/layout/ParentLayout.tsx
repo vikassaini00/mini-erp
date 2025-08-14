@@ -4,15 +4,16 @@ import React from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSharedLayoutData } from "@/lib/actions/layout/layoutActions";
-import { getUnreadNotificationsCountForUser } from "@/lib/actions/notifications/getUnreadNotification";
-import  TopBar  from "@/components/admin/layout/TopBar"; // Corrected path
 import { ParentNav } from "@/components/layout/ParentNav";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
-import { ParentMobileNav, } from "@/components/layout/ParentMobileNav";
+import { ParentMobileNav } from "@/components/layout/ParentMobileNav";
 import { type ParentNavItem } from '@/lib/types/parentDashboardTypes';
 
+// ✅ 1. Import the new alert fetching action
+import { fetchUserAlertsPreview } from "@/lib/actions/alerts/fetchAlertsAction";
 
-// ✅ 1. This is a HELPER FUNCTION, not a type. Give it a proper name.
+
+// This helper function is correct
 const getParentNavItems = (preschoolIdentifier: string, defaultChildId: string): ParentNavItem[] => [
   { href: `/${preschoolIdentifier}/parent-dashboard`, label: "Dashboard", iconName: "Home" },
   { href: `/${preschoolIdentifier}/children/${defaultChildId}/parent-fees`, label: "Fees", iconName: "Receipt" },
@@ -22,20 +23,18 @@ const getParentNavItems = (preschoolIdentifier: string, defaultChildId: string):
   { href: `/${preschoolIdentifier}/parent-dashboard/attendance`, label: "Attendance", iconName: "BookUser" },
   { href: `/${preschoolIdentifier}/student-timetable`, label: "Time-Table", iconName: "Clock" },
   { href: `/${preschoolIdentifier}/gate-pass`, label: "Gate-Pass", iconName: "ShieldCheck" },
-  
+  { href: `/${preschoolIdentifier}/alerts`, label: "Alerts", iconName: "Bell" },
 ];
 
 export default async function ParentLayout({
   children,
   params,
-  holidayMessage,
 }: {
   children: React.ReactNode;
   params: Promise<{ preschoolIdentifier: string }>;
-  holidayMessage: string | null;
 }) {
   const { preschoolIdentifier } = await params;
-  const supabase = await  createClient(); // As requested, using createClient
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user?.id) {
@@ -43,53 +42,44 @@ export default async function ParentLayout({
     redirect(`/login?role=parent&callbackUrl=${encodeURIComponent(callbackUrl)}`);
   }
 
-  const [layoutData, unreadCount] = await Promise.all([
+  // ✅ 2. Replace the old notification count with the new alert data fetch
+  const [layoutData, initialAlerts] = await Promise.all([
     getSharedLayoutData(preschoolIdentifier),
-    getUnreadNotificationsCountForUser(),
+    fetchUserAlertsPreview(),
   ]);
 
   if (!layoutData) notFound();
 
   const { user: parentUser, preschool, roleSpecificData } = layoutData;
   const childrenInfo = roleSpecificData?.childrenInfo ?? [];
-
   if (!parentUser || !preschool) notFound();
 
   const defaultChildId = childrenInfo?.[0]?.student_id || "default";
-
-  // ✅ 2. CALL the helper function to get the navigation data.
   const navItems = getParentNavItems(preschoolIdentifier, defaultChildId);
-
-  // ✅ 3. Create the mobile nav JSX element to pass to the header.
-  const parentMobileNavElement = (
-    <ParentMobileNav navItems={navItems} />
-  );
+  const parentMobileNavElement = <ParentMobileNav navItems={navItems} />;
 
   return (
     <div className="min-h-screen w-full bg-muted/40">
-      {/* --- DESKTOP SIDEBAR (hidden on mobile) --- */}
       <ParentNav
         preschoolIdentifier={preschoolIdentifier}
         preschoolName={preschool.name}
-        // `preschoolLogoUrl` is now optional in the ParentNav component
         parentDisplayName={`${parentUser.firstName} ${parentUser.lastName}`}
         childrenInfo={childrenInfo}
         navItems={navItems}
       />
       
-      {/* --- MAIN CONTENT AREA --- */}
       <div className="flex flex-col md:pl-[280px]">
-        {/* The DashboardHeader is the responsive top bar */}
+        {/* ✅ 3. Pass the new props to your DashboardHeader */}
         <DashboardHeader
           user={parentUser}
           preschoolIdentifier={preschoolIdentifier}
           preschoolName={preschool.name}
-          // `preschoolLogoUrl` is now optional in the DashboardHeader component
           mobileNav={parentMobileNavElement}
-          initialUnreadCount={unreadCount}
+          initialAlerts={initialAlerts}
+          userId={user.id}
         />
         
-        <TopBar holidayMessage={holidayMessage || "🎉 No holidays today — have a great day!"} />
+        {/* The TopBar with the holidayMessage is now removed */}
         
         <main className="flex-1 p-4 sm:p-6">
           {children}

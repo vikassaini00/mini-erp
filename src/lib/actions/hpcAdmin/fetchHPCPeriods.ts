@@ -1,12 +1,14 @@
+// src/lib/actions/hpcAdmin/fetchHPCPeriods.ts
 "use server";
 
-import { createClient } from "@/lib/supabase/component";
+// ✅ FIX: Server Actions should use the `server` client.
+import { createClient } from "@/lib/supabase/server";
 import type { HPCPeriodOption } from "@/lib/types/hpcTypes";
 
 export async function fetchAvailableHPCPeriodsAction(
   preschoolId: string
 ): Promise<HPCPeriodOption[]> {
-  const supabase = await createClient();
+  const supabase = await createClient(); // Use server client
   try {
     const { data, error } = await supabase
       .from("academic_term")

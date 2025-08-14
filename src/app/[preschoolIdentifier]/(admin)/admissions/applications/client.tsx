@@ -101,12 +101,16 @@ export default function ManageAdmissionsClientPage({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [searchTerm, setSearchTerm] = useState(searchParams.get('query') || '');
-  const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || 'all');
-  const [classFilter, setClassFilter] = useState(searchParams.get('class') || 'all');
+  const getSafeSearchParams = () => searchParams ?? new URLSearchParams();
+
+  const [searchTerm, setSearchTerm] = useState(getSafeSearchParams().get("query") || "");
+  const [statusFilter, setStatusFilter] = useState(getSafeSearchParams().get("status") || "all");
+  const [classFilter, setClassFilter] = useState(getSafeSearchParams().get("class") || "all");
+
 
   const applyFilters = useCallback((newFilters: { query?: string; status?: string; class?: string }) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(getSafeSearchParams().toString());
+
     Object.entries(newFilters).forEach(([key, value]) => {
       if (value && value !== 'all') {
         params.set(key, value);
@@ -131,7 +135,7 @@ export default function ManageAdmissionsClientPage({
     setSearchTerm('');
     setStatusFilter('all');
     setClassFilter('all');
-    router.replace(pathname);
+    router.replace(pathname ?? "/");
   };
 
   const hasActiveFilters = !!searchTerm || statusFilter !== 'all' || classFilter !== 'all';

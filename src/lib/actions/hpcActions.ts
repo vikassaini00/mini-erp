@@ -1,59 +1,63 @@
-// src/lib/actions/hpcActions.ts
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import type { HpcDomain, HpcObservationScale, StudentHpcObservationData, HpcObservationFormState } from "@/lib/types/hpcTypes";
+import type { HpcDomain, HpcScale, StudentHpcObservationData, HpcObservationFormState } from "@/lib/types/hpcTypes";
 
+/**
+ * Zod schema for validating the incoming observation form data from the teacher's assessment page.
+ */
 const ObservationFormSchema = z.object({
     preschool_id: z.string().uuid(),
     student_id: z.string().uuid(),
     class_id: z.string().uuid(),
     academic_term_id: z.string().uuid(),
     indicator_id: z.string().uuid(),
-    observation_date: z.string().refine((date) => !isNaN(Date.parse(date)), { message: "Invalid observation date." }),
-    observed_level_scale_id: z.string().uuid().optional().nullable().or(z.literal('')),
-    qualitative_notes: z.string().min(1, "Observation notes cannot be empty.").max(5000),
+    observation_date: z.string().refine((date) => !isNaN(Date.parse(date)), { message: "Invalid date." }),
+    observed_level_scale_id: z.string().uuid().optional().nullable(),
+    qualitative_notes: z.string().min(1, "Notes cannot be empty.").max(5000),
     observed_by_staff_id: z.string().uuid(),
-    observation_id: z.string().uuid().optional(),
+    observation_id: z.string().uuid().optional().nullable(), // For updates
 });
 
+/**
+ * Fetches the complete HPC structure (domains and their nested indicators) for a preschool.
+ * This is used by the teacher assessment page to build the accordion UI.
+ */
 export async function getHpcStructure(preschoolId: string): Promise<HpcDomain[]> {
     const supabase = await createClient();
     try {
-        const { data: domains, error } = await supabase
+        const { data, error } = await supabase
             .from('hpc_domains')
-            .select(`
-        domain_id,
-        name,
-        description,
-        sequence_order,
-        hpc_indicators (
-          indicator_id,
-          domain_id,
-          name,
-          description,
-          age_group_tags,
-          sequence_order
-        )
-      `)
+            .select('*, hpc_indicators(*)')
             .or(`preschool_id.eq.${preschoolId},preschool_id.is.null`)
             .order('sequence_order', { ascending: true })
-            .order('sequence_order', { foreignTable: 'hpc_indicators', ascending: true });
+            .order('sequence_order', { referencedTable: 'hpc_indicators', ascending: true });
 
         if (error) {
-            console.error("[HPC_ACTION] Error fetching HPC domains and indicators:", error);
+            console.error("[HPC_ACTION] Error fetching HPC structure:", error);
             return [];
         }
-        return (domains || []).map(d => ({ ...d, indicators: d.hpc_indicators || [] })) as HpcDomain[];
-    } catch (e: unknown) {
+        
+        // Map the raw Supabase result to match the clean `HpcDomain` type
+        const structuredData = (data || []).map(d => ({
+            ...d,
+            indicators: d.hpc_indicators || [],
+        }));
+        
+        return structuredData as HpcDomain[];
+    } catch (e) {
         console.error("[HPC_ACTION] Unexpected error in getHpcStructure:", e);
         return [];
     }
 }
 
-export async function getHpcObservationScales(preschoolId: string): Promise<HpcObservationScale[]> {
+/**
+ * Fetches all available HPC observation rating scales for a preschool.
+ * Used by the teacher assessment page to populate the "Observed Level" dropdown.
+ */
+export async function getHpcObservationScales(preschoolId: string): Promise<HpcScale[]> {
     const supabase = await createClient();
     try {
         const { data, error } = await supabase
@@ -61,15 +65,24 @@ export async function getHpcObservationScales(preschoolId: string): Promise<HpcO
             .select('*')
             .or(`preschool_id.eq.${preschoolId},preschool_id.is.null`)
             .order('sequence_order', { ascending: true });
+
         if (error) throw error;
         return data || [];
-    } catch (e: unknown) {
+    } catch (e) {
         console.error("[HPC_ACTION] Error fetching HPC observation scales:", e);
         return [];
     }
 }
 
-export async function getStudentHpcObservationsForTerm(preschoolId: string, studentId: string, academicTermId: string): Promise<StudentHpcObservationData[]> {
+/**
+ * Fetches all existing HPC observations for a single student within a specific term.
+ * Used by the teacher assessment page to pre-fill the forms with existing data.
+ */
+export async function getStudentHpcObservationsForTerm(
+    preschoolId: string, 
+    studentId: string, 
+    academicTermId: string
+): Promise<StudentHpcObservationData[]> {
     const supabase = await createClient();
     try {
         const { data, error } = await supabase
@@ -80,107 +93,69 @@ export async function getStudentHpcObservationsForTerm(preschoolId: string, stud
             .eq('academic_term_id', academicTermId);
 
         if (error) {
-            console.error("[HPC_ACTION] Error fetching student HPC observations:", error);
+            console.error("[HPC_ACTION] Error fetching student observations:", error);
             return [];
         }
-        return (data || []).map(obs => ({
-            ...obs,
-            observation_date: obs.observation_date
-        })) as StudentHpcObservationData[];
-    } catch (e: unknown) {
-        console.error("[HPC_ACTION] Unexpected error fetching student HPC observations:", e);
+        return data || [];
+    } catch (e) {
+        console.error("[HPC_ACTION] Unexpected error fetching student observations:", e);
         return [];
     }
 }
 
-
-export async function saveStudentHpcObservationAction(prevState: HpcObservationFormState | undefined, formData: FormData): Promise<HpcObservationFormState> {
+/**
+ * A server action to save or update a single student observation from the teacher's form.
+ */
+export async function saveStudentHpcObservationAction(
+    prevState: HpcObservationFormState, 
+    formData: FormData
+): Promise<HpcObservationFormState> {
     const supabase = await createClient();
     const rawData = Object.fromEntries(formData.entries());
 
-    const validatedFields = ObservationFormSchema.safeParse({
+    // ✅ THIS IS THE FIX:
+    // Create a new object to hold the sanitized data for validation.
+    // We spread the original `rawData` and then explicitly override the
+    // properties that need to be converted from empty strings to `null`.
+    const dataToValidate = {
         ...rawData,
         observed_level_scale_id: rawData.observed_level_scale_id === '' ? null : rawData.observed_level_scale_id,
-        observation_date: rawData.observation_date ? new Date(rawData.observation_date as string).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-    });
+        observation_id: rawData.observation_id === '' ? null : rawData.observation_id,
+    };
+
+    // Now, we pass this new, correctly-shaped object to Zod.
+    const validatedFields = ObservationFormSchema.safeParse(dataToValidate);
 
     if (!validatedFields.success) {
-        console.error("[HPC_ACTION] Save Observation validation failed:", validatedFields.error.flatten().fieldErrors);
         return {
             success: false,
             message: "Validation failed.",
             fieldErrors: validatedFields.error.flatten().fieldErrors,
-            errors: validatedFields.error.issues,
-            observation: null
         };
     }
 
     const { observation_id, ...dataToUpsert } = validatedFields.data;
 
     try {
-        let savedObservation: StudentHpcObservationData | null = null;
-        let error: unknown = null;
+        const { data: savedObservation, error } = await supabase
+            .from('student_hpc_observations')
+            .upsert(dataToUpsert, { onConflict: 'student_id, academic_term_id, indicator_id' })
+            .select()
+            .single();
 
-        if (observation_id) {
-            const { data, error: updateError } = await supabase
-                .from('student_hpc_observations')
-                .update(dataToUpsert)
-                .eq('observation_id', observation_id)
-                .eq('preschool_id', dataToUpsert.preschool_id)
-                .select()
-                .single();
-            savedObservation = data;
-            error = updateError;
-        } else {
-            const { data, error: insertError } = await supabase
-                .from('student_hpc_observations')
-                .upsert(dataToUpsert, { onConflict: 'student_id, academic_term_id, indicator_id' })
-                .select()
-                .single();
-            savedObservation = data;
-            error = insertError;
-        }
-
-        if (error) {
-            console.error("[HPC_ACTION] Error saving student HPC observation:", JSON.stringify(error, null, 2));
-            return {
-                success: false,
-                message: (error as { message?: string }).message || "Database error.",
-                observation: null,
-                errors: [],
-                fieldErrors: {}
-            };
-        }
-
-        if (!savedObservation) {
-            return {
-                success: false,
-                message: "Failed to save observation, no data returned.",
-                observation: null,
-                errors: [],
-                fieldErrors: {}
-            };
-        }
-
+        if (error) throw error;
+        if (!savedObservation) throw new Error("Upsert succeeded but no data was returned.");
+        
         revalidatePath(`/${dataToUpsert.preschool_id}/teacher/class/${dataToUpsert.class_id}/assessments`);
 
         return {
             success: true,
-            message: "Observation saved successfully.",
+            message: "Observation saved.",
             observation: savedObservation as StudentHpcObservationData,
-            errors: [],
-            fieldErrors: {}
         };
-
     } catch (e: unknown) {
-        const errorMessage = (e as Error)?.message || "An unexpected error occurred.";
-        console.error("[HPC_ACTION] Unexpected error saving student HPC observation:", e);
-        return {
-            success: false,
-            message: errorMessage,
-            observation: null,
-            errors: [],
-            fieldErrors: {}
-        };
+        const error = e as Error;
+        console.error("[HPC_ACTION] Error saving observation:", error);
+        return { success: false, message: error.message || "A database error occurred." };
     }
 }

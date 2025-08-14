@@ -1,11 +1,36 @@
 // src/lib/types/hpcTypes.ts
 import type { ZodIssue } from "zod";
+import type { Tables } from './database.types';
 
+
+export type HpcObservation = Tables<'student_hpc_observations'>;
+export type HpcIndicator = Tables<'hpc_indicators'>;
+export type HpcScale = Tables<'hpc_observation_scales'>;
+export type HpcSummary = Tables<'hpc_reports'>;
 export interface HPCPeriodOption {
   value: string; // term_id or academic_term_id
   label: string; // term_name e.g., "Term 1 (2023-2024)"
 }
 
+export type CompleteHpcDataForPdf = {
+  hpcData: StudentHPCData;
+  studentName: string;
+  className: string;
+  schoolName: string;
+  schoolLogoUrl: string | null;
+};
+export type HpcDomain = Tables<'hpc_domains'> & {
+  indicators: HpcIndicator[];
+};
+
+export type HpcReport = Tables<'hpc_reports'>;
+
+export interface EnrichedAssessment {
+  assessment_id: string; // observation_id
+  assessment_date: string;
+  qualitative_remarks: string;
+  rating_scale_value: string | null;
+}
 export interface AssessmentRecordForHPC {
   assessment_id: string; // Could be observation_id
   assessment_date: string;
@@ -37,24 +62,25 @@ export interface AssessmentAreaForHPC {
 
 export interface StudentHPCData {
   student_id: string;
-  student_name: string;
-  class_name: string;
-  academic_year_name: string;
-  summary?: {
-    overall_strengths?: string;
-    overall_areas_for_development?: string;
-    overall_teacher_summary?: string;
-  };
+  term_id: string;
   term: string; // Term name
-  assessment_data_by_area: AssessmentAreaForHPC[];
-  overall_teacher_summary?: string | null;
-  overall_strengths?: string | null;
-  overall_areas_for_development?: string | null;
-  hpc_status: 'Draft' | 'Published' | 'Archived';
-  generated_date?: string | null;
-  class_id_for_summary?: string | null; // class_id from student_hpc_summary (optional)
+  academic_year_name: string;
+  hpc_status: 'Draft' | 'Published'; // Simplified status
+  generated_date: string | null;
+  summary: {
+    overall_teacher_summary: string | null;
+    overall_strengths: string | null;
+    overall_areas_for_development: string | null;
+  } | null;
+  assessment_data_by_area: AssessmentDataByArea[];
 }
 
+export interface AssessmentDataByArea {
+  area_id: string;
+  name: string; // The area name
+  domain: string | null;
+  outcomes_with_assessments: OutcomeWithAssessments[];
+}
 export interface StudentHpcObservationData {
   observation_id?: string;
   preschool_id: string;
@@ -81,19 +107,6 @@ export type HpcObservationFormState = {
     observation?: StudentHpcObservationData | null;
 };
 
-export interface HpcIndicator {
-  indicator_id: string;
-  domain_id: string;
-  name: string;
-  description?: string;
-}
-
-export interface HpcDomain {
-  domain_id: string;
-  name: string;
-  description?: string;
-  indicators: HpcIndicator[]; // required by client.tsx
-}
 export interface HpcObservationScale {
   scale_id: string;
   name: string;

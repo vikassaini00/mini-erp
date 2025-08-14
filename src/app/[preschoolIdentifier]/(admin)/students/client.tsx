@@ -40,11 +40,14 @@ export default function ManageStudentsClientPage({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const getSafeSearchParams = () => searchParams ?? new URLSearchParams();
+  const safeParams = getSafeSearchParams();
+
 
   // --- STATE MANAGEMENT ---
-  const [searchTerm, setSearchTerm] = useState(searchParams.get('query') || '');
-  const [classFilter, setClassFilter] = useState(searchParams.get('class') || ALL_CLASSES_VALUE);
-  const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || ALL_STATUSES_VALUE);
+  const [searchTerm, setSearchTerm] = useState(safeParams.get("query") || "");
+  const [classFilter, setClassFilter] = useState(safeParams.get("class") || ALL_CLASSES_VALUE);
+  const [statusFilter, setStatusFilter] = useState(safeParams.get("status") || ALL_STATUSES_VALUE);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
 
   // --- URL & FILTER LOGIC ---
@@ -56,7 +59,7 @@ export default function ManageStudentsClientPage({
 
   useEffect(() => {
     // This effect handles the debounced search input
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(safeParams.toString());
     if (searchTerm.trim()) {
       params.set('query', searchTerm.trim());
     } else {
@@ -70,7 +73,7 @@ export default function ManageStudentsClientPage({
     if (key === 'class') setClassFilter(value);
     if (key === 'status') setStatusFilter(value);
     
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(safeParams.toString());
     if (value !== ALL_CLASSES_VALUE && value !== ALL_STATUSES_VALUE) {
         params.set(key, value);
     } else {
@@ -84,18 +87,19 @@ export default function ManageStudentsClientPage({
     setSearchTerm('');
     setClassFilter(ALL_CLASSES_VALUE);
     setStatusFilter(ALL_STATUSES_VALUE);
-    router.push(pathname, { scroll: false });
+    router.push(pathname ?? "/", { scroll: false });
   };
   
-  const hasActiveFilters = !!searchParams.get('query') || !!searchParams.get('class') || !!searchParams.get('status');
+  const hasActiveFilters =
+    !!safeParams.get("query") || !!safeParams.get("class") || !!safeParams.get("status");
 
   // --- PAGINATION LOGIC ---
-  const currentPage = Number(searchParams.get('page')) || 1;
+  const currentPage = Number(safeParams.get("page")) || 1;
   const totalPages = Math.ceil(totalCount / STUDENTS_PER_PAGE);
 
   const handlePageChange = (page: number) => {
     if (page < 1 || page > totalPages) return;
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(safeParams.toString());
     params.set('page', page.toString());
     updateUrl(params);
   };

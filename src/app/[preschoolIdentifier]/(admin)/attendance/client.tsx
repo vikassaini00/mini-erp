@@ -92,7 +92,9 @@ export default function AttendanceManagementClient({
 
 
   const handleFilterChange = () => {
-    const newParams = new URLSearchParams(searchParams.toString());
+    const safeParams = searchParams ?? new URLSearchParams();
+    const newParams = new URLSearchParams(safeParams.toString());
+
     if (selectedClassId) newParams.set("classId", selectedClassId); else newParams.delete("classId");
     newParams.set("date", format(selectedDate, "yyyy-MM-dd"));
     router.push(`${pathname}?${newParams.toString()}`, { scroll: false });

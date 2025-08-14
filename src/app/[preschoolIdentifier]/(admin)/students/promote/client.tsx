@@ -68,7 +68,7 @@ export default function PromoteStudentsClientPage({
             });
             if (result.success) {
                 toast.success(result.message);
-                router.push(pathname); // Reset page to clear the list
+                router.push(pathname ?? "/"); // Reset page to clear the list
             } else {
                 toast.error("Promotion failed", { description: result.message });
             }

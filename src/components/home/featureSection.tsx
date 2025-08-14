@@ -40,7 +40,7 @@ const coreServices = [
     cta: "Learn About Consulting",
     iconColor: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-400",
     glowColor: "bg-emerald-500/5",
-    bgImage: "https://amqrmmazshzdkhrkwrmr.supabase.co/storage/v1/object/public/documents//consulting.png"
+    bgImage: "https://amqrmmazshzdkhrkwrmr.supabase.co/storage/v1/object/public/documents/features.png"
   },
 ];
 

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { DashboardHeader } from '@/components/layout/DashboardHeader';
 import { SecurityMobileNav } from '@/components/layout/SecurityMobileNav';
 import { SecurityNav } from '@/components/layout/SecurityNav';
+import { fetchUserAlertsPreview } from '@/lib/actions/alerts/fetchAlertsAction';
 
 const REQUIRED_ROLE = 'security';
 
@@ -18,21 +19,21 @@ export default async function SecurityLayout({
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    // This case is unlikely if middleware is working, but it's a good safeguard.
     console.error("SecurityLayout: No user session found. Redirecting to /login.");
     return redirect('/login');
   }
 
-  const [staffProfileResult, preschoolResult, notificationCountResult] = await Promise.all([
+  // Fetch all necessary data in parallel: staff profile, preschool info, and the new alerts.
+  const [staffProfileResult, preschoolResult, initialAlerts] = await Promise.all([
     supabase.from('staff').select('first_name, last_name, role, profile_image_url').eq('auth_user_id', user.id).single(),
     supabase.from('preschool').select('name').eq('identifier', preschoolIdentifier).single(),
-    supabase.from('notifications').select('*', { count: 'exact', head: true }).eq('recipient_user_id', user.id).eq('is_read', false),
+    fetchUserAlertsPreview(), // Fetches alerts for the currently logged-in security user
   ]);
 
   const { data: staffProfile, error: staffError } = staffProfileResult;
   const { data: preschool, error: preschoolError } = preschoolResult;
 
-  // ✅ --- START OF DEBUGGING LOGS ---
+  // --- DEBUGGING LOGS ---
   console.log('\n--- 🕵️  SECURITY LAYOUT DEBUG  🕵️ ---');
   console.log('Timestamp:', new Date().toISOString());
   console.log('Attempting to access preschool with identifier:', preschoolIdentifier);
@@ -45,12 +46,9 @@ export default async function SecurityLayout({
   console.log('  - Preschool Data:', preschool);
   console.log('  - Preschool Error:', preschoolError ? preschoolError.message : 'No error.');
   console.log('-------------------------------------\n');
-  // ✅ --- END OF DEBUGGING LOGS ---
-
 
   // Authorization & Data Integrity Checks
   if (staffError || !staffProfile || staffProfile.role !== REQUIRED_ROLE) {
-    // ✅ Log the specific reason for failure before redirecting
     console.error('>>> ❌ AUTHORIZATION FAILED. Redirecting to homepage...');
     if (staffError) {
       console.error(`>>> Reason: A database error occurred while fetching the staff profile. Message: ${staffError.message}`);
@@ -65,7 +63,6 @@ export default async function SecurityLayout({
   }
 
   if (preschoolError || !preschool) {
-    // ✅ Log this failure case as well
     console.error(`>>> ❌ PRESCHOOL LOOKUP FAILED. Redirecting to homepage...`);
     if (preschoolError) {
       console.error(`>>> Reason: A database error occurred while fetching the preschool. Message: ${preschoolError.message}`);
@@ -75,15 +72,15 @@ export default async function SecurityLayout({
     return redirect('/');
   }
 
-  // If checks pass, log success and render the page.
   console.log('>>> ✅ Authorization SUCCEEDED. Rendering security dashboard.');
 
+  // Prepare props for the client components
   const userInfo = {
     firstName: staffProfile.first_name,
     lastName: staffProfile.last_name,
     profileImageUrl: staffProfile.profile_image_url,
   };
-  const initialUnreadCount = notificationCountResult.count ?? 0;
+  
   const mobileNavElement = <SecurityMobileNav preschoolIdentifier={preschoolIdentifier} />;
 
   return (
@@ -93,12 +90,14 @@ export default async function SecurityLayout({
         preschoolName={preschool.name}
       />
       <div className="flex flex-1 flex-col md:pl-[280px]">
+        {/* Pass the correct props to the common DashboardHeader */}
         <DashboardHeader
           user={userInfo}
           preschoolIdentifier={preschoolIdentifier}
           preschoolName={preschool.name}
           mobileNav={mobileNavElement}
-          initialUnreadCount={initialUnreadCount}
+          initialAlerts={initialAlerts}
+          userId={user.id}
         />
         <main className="flex-grow p-4 md:p-6 lg:p-8">
           {children}

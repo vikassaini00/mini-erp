@@ -31,7 +31,7 @@ export default function HeroSection() {
               </p>
             </div>
             <div className="flex flex-col gap-3 min-[400px]:flex-row">
-              <Link href="#features">
+              <Link href="/erp-features">
                 <Button
                   size="lg"
                   className="w-full min-[400px]:w-auto shadow-lg hover:shadow-primary/30 transition-shadow"

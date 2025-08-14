@@ -16,7 +16,7 @@ interface SidebarModuleProps {
   isCollapsed: boolean;
 }
 
-export default function SidebarModule({ module, currentPath, isCollapsed }: SidebarModuleProps) {
+export default function SidebarModule({ module, currentPath = "/", isCollapsed }: SidebarModuleProps) {
   const isModuleActive = module.groups.some((group) => group.items.some((item) => currentPath.startsWith(item.href)));
   const [isOpen, setIsOpen] = useState(isModuleActive);
 

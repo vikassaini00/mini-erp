@@ -1,3 +1,5 @@
+//src/app/[preschoolIdentifier]/(admin)/fees/list/_components/FeeDuesFilters.tsx
+
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback, useTransition, useRef } from "react";
@@ -14,7 +16,8 @@ import { MoreHorizontal, Search, Filter, X, User, Receipt, Mail, Printer } from 
 import { format } from "date-fns";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { sendFeeReminder, waiveFeeDue } from "@/lib/actions/fees";
+import { waiveFeeDue } from "@/lib/actions/fees";
+import {sendFeeReminder } from '@/lib/actions/fees/dues/send-reminder';
 import { debounce } from "@/lib/utils";
 import { type AdminFeeDueItem } from "@/lib/types/feeTypes";
 
@@ -96,7 +99,8 @@ export default function ManageFeeDuesClientPage({
     setSelectedClassId('all');
     setSelectedStatus('all');
     setDateRange({ start: '', end: '' });
-    router.replace(pathname);
+    router.replace(pathname ?? '/');
+
   };
 
   const getStatusBadgeVariant = (status: DueStatus): "default" | "secondary" | "destructive" | "outline" => {
@@ -110,11 +114,22 @@ export default function ManageFeeDuesClientPage({
     }
   };
 
-  const handleSendReminder = (dueId: string, studentName: string) => {
+  const handleSendReminder = (due: AdminFeeDueItem) => {
     startTransition(async () => {
-      toast.info(`Sending reminder for ${studentName}...`);
-      const result = await sendFeeReminder(dueId);
-      if (result.success) toast.success(result.message); else toast.error(result.message ?? "An error occurred.");
+      toast.info(`Sending reminder for ${due.student_name}...`);
+      
+      // Call the functional server action with the required parameters
+      const result = await sendFeeReminder(due.due_id);
+      
+      if (result.success) {
+        toast.success("Reminder Sent", {
+          description: result.message,
+        });
+      } else {
+        toast.error("Failed to Send", {
+          description: result.error ?? "An unknown error occurred.",
+        });
+      }
     });
   };
 
@@ -203,7 +218,13 @@ export default function ManageFeeDuesClientPage({
                                         {isPayable && (<DropdownMenuItem asChild><Link href={`/${preschoolId}/fees/payments/new?studentId=${due.student_id}&dueIds=${due.due_id}`}><Receipt className="mr-2 h-4 w-4" /> Record Payment</Link></DropdownMenuItem>)}
                                         {due.status === 'Paid' && due.payment_id_for_receipt && (<DropdownMenuItem onClick={() => alert(`Printing receipt for payment ID: ${due.payment_id_for_receipt}`)}><Printer className="mr-2 h-4 w-4" /> View/Print Receipt</DropdownMenuItem>)}
                                         <DropdownMenuSeparator />
-                                        {isPayable && (<DropdownMenuItem onClick={() => handleSendReminder(due.due_id, due.student_name)} disabled={isActionPending}><Mail className="mr-2 h-4 w-4" /> Send Reminder</DropdownMenuItem>)}
+                                        {isPayable && (<DropdownMenuItem
+      onClick={() => handleSendReminder(due)} // Pass the whole 'due' object
+      disabled={isActionPending}
+      className="cursor-pointer" // Add cursor-pointer for better UX
+    >
+      <Mail className="mr-2 h-4 w-4" /> Send Reminder
+    </DropdownMenuItem>)}
                                         {isPayable && (<DropdownMenuItem onClick={() => handleWaiveFee(due.due_id, due.fee_component_name)} className="text-destructive focus:text-destructive" disabled={isActionPending}><X className="mr-2 h-4 w-4" /> Waive This Due</DropdownMenuItem>)}
                                     </DropdownMenuContent>
                                 </DropdownMenu>

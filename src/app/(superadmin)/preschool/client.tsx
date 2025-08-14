@@ -59,13 +59,16 @@ export default function ManagePreschoolsClientPage({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [searchTerm, setSearchTerm] = useState(searchParams.get("query") || "");
-  const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "all");
+  const getSafeSearchParams = () => searchParams ?? new URLSearchParams();
+
+  const [searchTerm, setSearchTerm] = useState(getSafeSearchParams().get("query") || "");
+  const [statusFilter, setStatusFilter] = useState(getSafeSearchParams().get("status") || "all");
+
 
   const handleSearch = useMemo(
     () =>
       debounce((value: string) => {
-        const params = new URLSearchParams(searchParams.toString());
+        const params = new URLSearchParams(getSafeSearchParams().toString());
         if (value) {
           params.set("query", value);
         } else {
@@ -78,7 +81,7 @@ export default function ManagePreschoolsClientPage({
 
   const handleStatusChange = (value: string) => {
     setStatusFilter(value);
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(getSafeSearchParams().toString());
     if (value && value !== "all") {
       params.set("status", value);
     } else {
@@ -90,7 +93,8 @@ export default function ManagePreschoolsClientPage({
   const clearFilters = () => {
     setSearchTerm("");
     setStatusFilter("all");
-    router.replace(pathname);
+    router.replace(pathname ?? "/");
+
   };
 
   const formatDate = (dateString: string) =>

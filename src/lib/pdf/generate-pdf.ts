@@ -1,44 +1,68 @@
-// Path: src/lib/pdf/generate-pdf.ts
+// src/lib/pdf/generate-pdf.ts
 
-import puppeteer from 'puppeteer-core';
+import puppeteer from 'puppeteer'; 
+import core from 'puppeteer-core'; 
 import chromium from '@sparticuz/chromium';
 
 /**
- * Takes an HTML string and converts it into a PDF buffer using Puppeteer.
- * This version is compatible with your project's installed type definitions.
- * @param htmlContent The HTML string to render.
- * @returns A Buffer containing the PDF data.
+ * A robust, production-ready PDF generation utility that works in both
+ * local development and serverless deployment environments (like Vercel).
  */
 export async function generatePdfFromHtml(htmlContent: string): Promise<Buffer> {
   let browser = null;
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  console.log(`[PDF Generator] Starting PDF generation. Production mode: ${isProduction}`);
+
   try {
-    // ✅ FIX: Removed the 'ignoreHTTPSErrors' property as it's not in your type definition.
-    browser = await puppeteer.launch({
-      args: chromium.args,
-      executablePath: await chromium.executablePath(),
-      headless: true,
-    });
+    if (isProduction) {
+      // --- PRODUCTION (Vercel/Serverless) SETUP ---
+      console.log("[PDF Generator] Using @sparticuz/chromium for production.");
+      const executablePath = await chromium.executablePath();
+      
+      browser = await core.launch({
+        args: chromium.args,
+        executablePath: executablePath,
+        // ✅ FIX: Use the boolean `true` for headless mode, which is compatible
+        // with your installed version of puppeteer-core.
+        headless: true,
+      });
+    } else {
+      // --- LOCAL DEVELOPMENT SETUP ---
+      console.log("[PDF Generator] Using local puppeteer for development.");
+      browser = await puppeteer.launch({
+        // ✅ FIX: Use the boolean `true` here as well for consistency.
+        headless: true,
+      });
+    }
 
     const page = await browser.newPage();
     
-    await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
+    await page.setContent(htmlContent, { 
+      waitUntil: 'load',
+      timeout: 60000 // 60 seconds
+    });
     
-    const pdfUint8Array = await page.pdf({
+    await page.emulateMediaType('screen');
+    
+    console.log("[PDF Generator] Page content loaded. Generating PDF...");
+    
+    const pdfData = await page.pdf({
       format: 'A4',
       printBackground: true,
-      margin: { top: '20px', right: '20px', bottom: '20px', left: '20px' }
+      margin: { top: '20mm', right: '15mm', bottom: '20mm', left: '15mm' }
     });
-
-    // Convert the Uint8Array to a Node.js Buffer
-    const pdfBuffer = Buffer.from(pdfUint8Array);
-
-    return pdfBuffer;
+    
+    console.log(`[PDF Generator] PDF data generated. Size: ${pdfData.length} bytes.`);
+    
+    return Buffer.from(pdfData);
 
   } catch (error) {
-    console.error("Error generating PDF with Puppeteer:", error);
-    throw new Error("Could not generate PDF from HTML.");
+    console.error("[PDF Generator] CRITICAL ERROR:", error);
+    throw new Error(`Could not generate PDF from HTML. Reason: ${error instanceof Error ? error.message : 'Unknown'}`);
   } finally {
     if (browser) {
+      console.log("[PDF Generator] Closing browser instance.");
       await browser.close();
     }
   }
