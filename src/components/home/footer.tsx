@@ -3,16 +3,15 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { 
-  Facebook, 
-  Twitter, 
-  Linkedin, 
-  // ✅ Icons updated for the new "Services" section
   Megaphone, 
-  Briefcase, 
-  BookMarked, 
+  GraduationCap, 
+  Server, 
+  ShieldCheck,
+  FileText,
   LifeBuoy,
   SendHorizonal
 } from "lucide-react";
+import { FaFacebook, FaTwitter, FaLinkedin, FaInstagram } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -25,7 +24,6 @@ const FooterLink = ({ href, icon: Icon, children }: { href: string; icon?: React
     </Link>
   </li>
 );
-
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -55,6 +53,7 @@ export default function Footer() {
       <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12 py-16">
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-10 text-sm text-muted-foreground">
           
+          {/* Logo + About */}
           <div className="col-span-2 md:col-span-4 lg:col-span-1 mb-6 lg:mb-0">
             <Link href="/" className="inline-block">
               <div className="space-y-3 text-3xl font-bold leading-tight">
@@ -67,8 +66,9 @@ export default function Footer() {
             </p>
           </div>
 
+          {/* Navigation */}
           <div>
-            <h4 className="text-foreground font-semibold mb-4">Navigate</h4>
+            <h3 className="text-foreground font-semibold mb-4">Navigate</h3>
             <ul className="space-y-3">
               <FooterLink href="/">Home</FooterLink>
               <FooterLink href="/about-us">About Us</FooterLink>
@@ -77,27 +77,29 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* ✅ REPLACED "Portals" with "Services" */}
+          {/* Services */}
           <div>
-            <h4 className="text-foreground font-semibold mb-4">Services</h4>
+            <h3 className="text-foreground font-semibold mb-4">Services</h3>
             <ul className="space-y-3">
               <FooterLink href="/digital-marketing" icon={Megaphone}>Digital Marketing</FooterLink>
-              <FooterLink href="/consulting" icon={Briefcase}>Education Consulting</FooterLink>
-              <FooterLink href="/erp-features" icon={Briefcase}>Erp Solutions</FooterLink>
+              <FooterLink href="/consulting" icon={GraduationCap}>Education Consulting</FooterLink>
+              <FooterLink href="/erp-features" icon={Server}>ERP Solutions</FooterLink>
             </ul>
           </div>
 
+          {/* Resources */}
           <div>
-            <h4 className="text-foreground font-semibold mb-4">Resources</h4>
+            <h3 className="text-foreground font-semibold mb-4">Resources</h3>
             <ul className="space-y-3">
-              <FooterLink href="/privacy" icon={BookMarked}>Privacy Policy</FooterLink>
-              <FooterLink href="/terms" icon={BookMarked}>Terms & Conditions</FooterLink>
+              <FooterLink href="/privacy" icon={ShieldCheck}>Privacy Policy</FooterLink>
+              <FooterLink href="/terms" icon={FileText}>Terms & Conditions</FooterLink>
               <FooterLink href="/help" icon={LifeBuoy}>Help Center</FooterLink>
             </ul>
           </div>
 
+          {/* Newsletter */}
           <div className="col-span-2 md:col-span-4 lg:col-span-1">
-            <h4 className="text-foreground font-semibold mb-4">Get Ed-Tech Insights</h4>
+            <h3 className="text-foreground font-semibold mb-4">Get Ed-Tech Insights</h3>
             <p className="mb-4">Join our newsletter for the latest in education technology and product updates.</p>
             <form className="flex gap-2">
               <Input type="email" placeholder="you@school.com" className="bg-muted/50" />
@@ -108,12 +110,13 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* --- Bottom Bar --- */}
+        {/* Bottom Bar */}
         <div className="border-t mt-12 pt-8 flex flex-col sm:flex-row justify-between items-center text-xs text-muted-foreground gap-4">
           <div className="flex space-x-4">
-              <a href="#" className="hover:text-primary transition-colors" aria-label="Facebook"><Facebook className="h-5 w-5" /></a>
-              <a href="#" className="hover:text-primary transition-colors" aria-label="Twitter"><Twitter className="h-5 w-5" /></a>
-              <a href="#" className="hover:text-primary transition-colors" aria-label="LinkedIn"><Linkedin className="h-5 w-5" /></a>
+              <a href="#" className="hover:text-primary transition-colors" aria-label="Facebook"><FaFacebook className="h-5 w-5" /></a>
+              <a href="#" className="hover:text-primary transition-colors" aria-label="Twitter"><FaTwitter className="h-5 w-5" /></a>
+              <a href="#" className="hover:text-primary transition-colors" aria-label="LinkedIn"><FaLinkedin className="h-5 w-5" /></a>
+              <a href="https://www.instagram.com/edurachana/" className="hover:text-primary transition-colors" aria-label="Instagram"><FaInstagram className="h-5 w-5" /></a>
           </div>
           <p className="text-center sm:text-left">© {currentYear} EduRachana. All rights reserved.</p>
           <p>Crafted by Tuling Creative Hub</p>

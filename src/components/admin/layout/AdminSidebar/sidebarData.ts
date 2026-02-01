@@ -152,6 +152,11 @@ export const getSidebarData = (preschoolIdentifier: string): SidebarNavModule[] 
         title: "Human Resources", 
         items: [
           {
+            title: "HR Dashboard",
+            href: `/${preschoolIdentifier}/hr-dashboard`,
+            icon: LayoutDashboard,
+          },
+          {
             title: "Staff Directory",
             href: `/${preschoolIdentifier}/staff`,
             icon: UserCog,

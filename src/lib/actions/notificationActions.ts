@@ -33,7 +33,10 @@ export interface RecipientData {
   staff: StaffRecipient[];
 }
 
-
+export type NotificationActionState = {
+  success: boolean;
+  message: string;
+};
 // ====================================================================
 // HELPER FUNCTION
 // ====================================================================
@@ -134,55 +137,55 @@ export async function markNotificationsAsReadAction(notificationIds: string[]): 
 /**
  * Zod schema for validating the "Send Notification" form data.
  */
+// ... (imports and other functions remain the same)
+
 const sendNotificationSchema = z.object({
   title: z.string().min(3, "Title is required."),
-  message: z.string().min(10, "Message content is required."),
+  content: z.string().min(10, "Message content is required."),
+  recipientRoles: z.array(z.string()).min(1, "You must select at least one recipient group."),
 });
 
-/**
- * ✅ THIS IS THE MISSING EXPORTED FUNCTION
- * Creates and sends a new broadcast notification from the admin panel.
- */
 export async function sendNotificationAction(
   preschoolId: string,
   adminStaffId: string,
+  prevState: NotificationActionState,
   formData: FormData
-): Promise<{ success: boolean; message?: string }> {
+): Promise<NotificationActionState> {
   const supabase = await createClient();
+  const logPrefix = "[sendNotificationAction]";
 
   const validated = sendNotificationSchema.safeParse({
     title: formData.get('title'),
-    message: formData.get('message'),
+    content: formData.get('content'),
+    recipientRoles: formData.getAll('recipientRoles'),
   });
 
   if (!validated.success) {
-    return { success: false, message: validated.error.flatten().fieldErrors.title?.[0] || validated.error.flatten().fieldErrors.message?.[0] };
+    const firstError = Object.values(validated.error.flatten().fieldErrors)[0]?.[0];
+    return { success: false, message: firstError || "Invalid data provided." };
   }
   
-  const { title, message } = validated.data;
-  // Parse recipient arrays from their JSON string representation
-  const recipientRoles = JSON.parse(formData.get('recipientRoles') as string || '[]');
-  const recipientUserIds = JSON.parse(formData.get('recipientUserIds') as string || '[]');
-
-  if (recipientRoles.length === 0 && recipientUserIds.length === 0) {
-    return { success: false, message: "You must select at least one recipient group." };
-  }
-
-  const { error } = await supabase.from('notifications').insert({
-    preschool_id: preschoolId,
-    title,
-    message,
-    type: 'Broadcast',
-    sender_staff_id: adminStaffId,
-    recipient_roles: recipientRoles,
-    recipient_user_ids: recipientUserIds,
-  });
+  const { title, content, recipientRoles } = validated.data;
+  
+  // ✅ THE FIX: Call the RPC function to handle all database logic.
+  console.log(`${logPrefix} Calling RPC 'create_broadcast_and_fanout_alerts' for roles:`, recipientRoles);
+  
+  const { data: newNotificationId, error } = await supabase
+    .rpc('create_broadcast_and_fanout_alerts', {
+      p_preschool_id: preschoolId,
+      p_sender_staff_id: adminStaffId,
+      p_title: title,
+      p_message: content,
+      p_link_to: `/${preschoolId}/admin-communication/broadcasts`, // Example link
+      p_recipient_roles: recipientRoles, // Pass the array of roles
+    });
 
   if (error) {
-    console.error("Error sending notification:", error);
+    console.error(`${logPrefix} Error creating broadcast via RPC:`, error);
     return { success: false, message: `Database error: ${error.message}` };
   }
 
+  console.log(`${logPrefix} Broadcast and user alerts created successfully. Notification ID:`, newNotificationId);
   revalidatePath(`/${preschoolId}/admin-communication`);
   return { success: true, message: "Notification sent successfully." };
 }
